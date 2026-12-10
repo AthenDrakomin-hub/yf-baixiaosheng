@@ -1,0 +1,329 @@
+# 爬虫底座配置（t28）
+#
+# 用法：`python scripts\crawl_check.py --targets quote,news`
+# 每个 target 下挂多个 source，按顺序主备；第一个成功者决定信封内容，其余只记状态。
+#
+# 逐源必须显式写 `render: true|false`（captain 定的纪律）：
+#   render: true  → 走 Playwright 渲染（JS 页面、前端渲染的价格节点），单页按 4—6 秒预算
+#   render: false → 只走 HTTP(requests)，能拿到的绝不渲染（港股快照、腾讯分时、新闻列表）
+#
+# 字段抽取语法（bridge.extract_rows）：
+#   row_selector + fields: {字段名: {sel, attr, regex, type, scale, ndigits, default}}
+#     attr = text（默认）| href | title | data-xxx
+#     type = str（默认）| float | int；regex 里第一个捕获组才是值
+#   mode_parse: links + link_selector + min_title_len → 列表型页面（新闻流）
+#
+# 纪律：所有源都必须能在 `respect_robots: true` 下工作；不伪造登录态、不绕付费墙。
+
+version: "1.0.1"
+updated_at: "2026-12-10"
+cache_dir: "data/cache/crawl"
+
+defaults:
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+  # 限速：同一域名最短间隔（秒）。行情中心这类重站给 3s，新闻流给 1s。
+  default_interval_sec: 2.0
+  respect_robots: true
+  robots_ttl_sec: 86400
+  # 熔断：连续 5 次 5xx/403 → 该域名冷却 10 分钟
+  breaker_threshold: 5
+  breaker_cooldown_sec: 600
+  # 浏览器（captain 已装好 chromium-1208，实测单页 4.6s）
+  headless: true
+  viewport: {width: 1440, height: 900}
+  page_timeout_ms: 20000
+  total_timeout_ms: 45000
+  retries: 2
+  max_concurrency: 2
+  block_resources: [image, media, font]
+  # 缓存
+  cache_ttl_sec: 900
+  connect_timeout: 6
+  read_timeout: 20
+
+targets:
+  # ---------------- A 股行情 ----------------
+  quote:
+    entity: quote
+    zone: a_share
+    throttle: {per_domain_interval: {"q.10jqka.com.cn": 3.0, "quote.eastmoney.com": 3.0}}
+    sources:
+      # 主源：同花顺行情中心（Playwright 渲染后是标准 <table>，实测 20 行/页）
+      - name: ths_quote_center
+        url: "http://q.10jqka.com.cn/"
+        render: true
+        wait_selector: "table tbody tr"
+        row_selector: "table tbody tr"
+        extra_wait_ms: 1500
+        fields:
+          seq: {sel: "td:nth-child(1)", attr: text, type: int}
+          code: {sel: "td:nth-child(2)", attr: text, regex: "(\\d{6})"}
+          name: {sel: "td:nth-child(3)", attr: text}
+          price: {sel: "td:nth-child(4)", attr: text, type: float}
+          change_pct: {sel: "td:nth-child(5)", attr: text, type: float}
+          change: {sel: "td:nth-child(6)", attr: text, type: float}
+          x_cells: {sel: "", attr: text}
+        notes: >
+          实测列序：序号/代码/名称/现价/涨跌幅/涨跌额/…（后 9 列带「亿/万」单位，含义需逐列对表头确认，
+          未确认前只映射前 6 列，其余保留在 x_cells 里，**不猜字段名**）。
+      # 备源：东财行情中心 —— 表格由前端从 push2（本机被限流）拉取，渲染后 DOM 里没有数据表，
+      # 保留它作为「有路可试」的记录，失败就 null + data_gaps。
+      - name: em_quote_center_a
+        url: "https://quote.eastmoney.com/center/gridlist.html#hs_a_board"
+        render: true
+        wait_selector: "#table_wrapper-table tbody tr"
+        row_selector: "#table_wrapper-table tbody tr"
+        extra_wait_ms: 800
+        fields:
+          code: {sel: "td:nth-child(2) a", attr: text, regex: "(\\d{6})"}
+          name: {sel: "td:nth-child(2) a", attr: text}
+          price: {sel: "td:nth-child(3)", attr: text, type: float}
+          change_pct: {sel: "td:nth-child(4)", attr: text, type: float}
+        notes: "渲染 25s 后 DOM 仍无 #table_wrapper-table（数据走 push2），实测 0 行；仅作备源记录"
+
+  # ---------------- 港股行情（HTTP 优先；渲染页无表格时如实降级） ----------------
+  hk_quote:
+    entity: hk_quote
+    zone: hk_stock
+    throttle: {per_domain_interval: {"quote.eastmoney.com": 3.0, "hq.sinajs.cn": 2.0}}
+    sources:
+      - name: em_quote_center_hk
+        url: "https://quote.eastmoney.com/center/gridlist.html#hk_stocks"
+        render: true
+        wait_selector: "#table_wrapper-table tbody tr"
+        row_selector: "#table_wrapper-table tbody tr"
+        extra_wait_ms: 800
+        fields:
+          code: {sel: "td:nth-child(2) a", attr: text, regex: "(\\d{5})"}
+          name: {sel: "td:nth-child(2) a", attr: text}
+          price_hkd: {sel: "td:nth-child(3)", attr: text, type: float}
+          change_pct: {sel: "td:nth-child(4)", attr: text, type: float}
+        notes: "与 A 股同一个渲染壳，实测同样没有表格；港股快照仍以 t3 的腾讯 HTTP 源为主"
+
+  # ---------------- 新闻流（HTTP 主 + 渲染备） ----------------
+  news:
+    entity: news_stream
+    zone: a_share
+    throttle: {per_domain_interval: {"finance.sina.com.cn": 1.0, "cj.sina.cn": 1.0,
+                                     "news.10jqka.com.cn": 2.0}}
+    sources:
+      - name: sina_roll_finance
+        url: "https://finance.sina.com.cn/roll/"
+        render: false
+        mode_parse: links
+        # 实测（2026-12-10 09:4x）：列表页已改版，无 listZone/list_009 容器，
+        # 但正文链接全指向 cj.sina.cn/article/norm_detail 或 finance.sina.com.cn/，按 href 取最稳。
+        link_selector: 'a[href*="norm_detail"], a[href*="finance.sina.com.cn/"], a[href*="cj.sina.cn/"]'
+        min_title_len: 10
+        notes: "服务端渲染，HTTP 直取；实测 191 条"
+      - name: ths_news_render
+        url: "http://news.10jqka.com.cn/today_list/"
+        render: true
+        mode_parse: links
+        link_selector: 'a[href*="10jqka.com.cn/"]'
+        min_title_len: 12
+        extra_wait_ms: 1200
+        notes: "第二路 Playwright 源，用于验证渲染路径与 robots"
+
+  # ---------------- 美债 10Y（无免费 API → CNBC 页面，captain 已探好选择器） ----------------
+  us10y:
+    entity: quote
+    zone: money_flow
+    throttle: {per_domain_interval: {"www.cnbc.com": 4.0}}
+    sources:
+      - name: cnbc_us10y
+        url: "https://www.cnbc.com/quotes/US10Y"
+        render: true
+        wait_selector: ".QuoteStrip-lastPrice"
+        row_selector: ".QuoteStrip-lastPrice"
+        extra_wait_ms: 500
+        fields:
+          price_index: {sel: "", attr: text, type: float, regex: "([\\d.]+)"}
+        notes: >
+          captain 实测：.QuoteStrip-lastPrice → "4.949%"，去 % 后 float 即收益率。
+          页面上的 <time> 是相对时间（"5 Hours Ago"），**不能当 data_as_of**；
+          拿不到绝对时间就写抓取时刻 + x_time_source=relative:"…"，并在 data_gaps 记明，不假装精确。
+
+  # ========================= t29 缺口补源 =========================
+  # 1) 美债 10Y（G-03）：CNBC 页面，前端渲染 → render: true（captain 实测 4.6s、选择器已验）
+  #    产出 quote 记录：market=US / instrument_type=rate / value_unit=pct / code=US10Y
+  #    时间：页面 <time> 是相对时间（"5 Hours Ago"），不当 data_as_of；记抓取时刻 + x_time_source
+  us10y:
+    entity: quote
+    zone: money_flow
+    throttle: {per_domain_interval: {"www.cnbc.com": 4.0, "www.marketwatch.com": 5.0}}
+    sources:
+      - name: cnbc_us10y
+        url: "https://www.cnbc.com/quotes/US10Y"
+        render: true
+        wait_selector: ".QuoteStrip-lastPrice"
+        row_selector: ".QuoteStrip-lastPrice"
+        extra_wait_ms: 400
+        fields:
+          price_index: {sel: "", attr: text, type: float, regex: "([\\d.]+)"}
+          x_time_source: {sel: "time", attr: text}
+        x_normalize:
+          code: US10Y
+          market: US
+          instrument_type: rate
+          value_unit: pct
+        notes: >
+          .QuoteStrip-lastPrice → "4.949%"，去 % 取 float；<time> 只作 x_time_source 参考，
+          data_as_of 用抓取时刻并在 data_gaps 写明「时间来自相对描述」。
+
+  # 2) 日内 1min 分时（G-01）：腾讯 minute/query，HTTP 直取（render: false）
+  #    盘中点数 = 已交易分钟数（10:00 时 16 点），收盘后 240 点；不插值、不补点
+  intraday:
+    entity: series
+    zone: mixed
+    throttle: {per_domain_interval: {"web.ifzq.gtimg.cn": 1.0}}
+    sources:
+      - name: tencent_minute_1min
+        url: "https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={code}&_var=min_data"
+        render: false
+        mode_parse: json
+        json_path: "data.{code}.data.data"
+        code_field: code
+        codes: [sh600255, sz002467, sh603370, sh000001, sz399006, hkHSI, hkHSTECH, hk00700, hk09988, hk03690, hk01810]
+        row_fields:
+          ts_raw: {attr: 0}
+          price: {attr: 1, type: float}
+          volume: {attr: 2, type: int}
+          amount: {attr: 3, type: float}
+        x_scale: 1min
+        notes: >
+          行格式 "HHMM 价格 成交量(手) 成交额(元)"；日期在同级 data.date（YYYYMMDD），
+          由 series 侧拼 ts。scale 标 1min，**不再聚合到 5min**。
+
+  # 3) 港股快照备源（G-02）：新浪 hq.sinajs.cn rt_hk*，一次请求多标的，HTTP 直取
+  hk:
+    entity: hk_quote
+    zone: hk_stock
+    throttle: {per_domain_interval: {"hq.sinajs.cn": 2.0, "www.aastocks.com": 4.0}}
+    sources:
+      # 备源 1：新浪港股快照 —— **robots 明确禁止**（实测 gap：robots 禁止该路径），按纪律不绕，留作记录
+      - name: sina_hk_rt_snapshot
+        url: "https://hq.sinajs.cn/list=rt_hk00700,rt_hkHSI,rt_hkHSTECH,rt_hk09988,rt_hk03690,rt_hk01810"
+        render: false
+        mode_parse: sina_hq
+        encoding: gb18030
+        headers: {Referer: "https://finance.sina.com.cn/"}
+        notes: "robots.txt 禁止 /list 路径 → 依纪律不取；港股快照实际由腾讯 minute/query 覆盖"
+      # 备源 2：aastocks 报价页 —— 页面 200 可达，但行情表是 JS 组件（table.tp-index），
+      # 行级字段（代码/现价/涨跌幅）与组件绑定，选择器未攻克；先只取指数条（HSI/SZSE/HKD）。
+      - name: aastocks_quote_page
+        url: "http://www.aastocks.com/en/stocks/quote/detail-quote.aspx?symbol=00700"
+        render: true
+        wait_selector: "table.tp-index"
+        row_selector: "table.tp-index tr"
+        extra_wait_ms: 2500
+        fields:
+          name: {sel: "td:nth-child(1)", attr: text}
+          price: {sel: "td:nth-child(2)", attr: text, type: float}
+          change_pct: {sel: "td:nth-child(5)", attr: text, type: float, regex: "([-\\d.]+)"}
+        notes: >
+          实测：8 个 tp-index 小表，行为「HSI 22,353 ▼ 89 0.40% 23B」这种指数条；
+          个股主报价由 JS 注入，当前只覆盖指数条，不足 5 条 → 目标判 not ok，如实记 gap。
+
+  # 4) A-H 历史（G-04）：A 侧新浪日K + H 侧腾讯 hkfqkline，各取 250 根
+  ah_history:
+    entity: series_daily
+    zone: hk_stock
+    throttle: {per_domain_interval: {"web.ifzq.gtimg.cn": 1.5, "quotes.sina.cn": 1.5}}
+    sources:
+      - name: tencent_hk_daily
+        url: "https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param={code},day,,,250,qfq"
+        render: false
+        mode_parse: json
+        json_path: "data.{code}.qfqday"
+        code_field: code
+        codes: [hk00700, hk00941, hk01299, hk01810, hk03690]
+        row_fields:
+          ts: {attr: 0}
+          open: {attr: 1, type: float}
+          close: {attr: 2, type: float}
+          high: {attr: 3, type: float}
+          low: {attr: 4, type: float}
+          volume: {attr: 5, type: float}
+        notes: "H 侧实测 250 根（2025-12-05 → 2026-12-10），前复权 qfq"
+      - name: sina_a_daily
+        url: "https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData?symbol={code}&scale=240&ma=no&datalen=250"
+        render: false
+        mode_parse: json
+        json_path: ""
+        codes: [sh601318, sh600036, sh601988, sz000002, sh601398]
+        row_fields:
+          ts: {attr: day}
+          open: {attr: open, type: float}
+          close: {attr: close, type: float}
+          high: {attr: high, type: float}
+          low: {attr: low, type: float}
+          volume: {attr: volume, type: float}
+        notes: "A 侧实测 250 根；不复权（scale=240）"
+
+  # 5) 两融（G-06 相关）：新浪两融明细页（dataTable，约 480 行/页），HTTP 直取
+  #    东财 datacenter 三个报表名实测均「报表配置不存在 9501」，已记入 data-sources.md
+  margin:
+    entity: fund_flow
+    zone: money_flow
+    throttle: {per_domain_interval: {"vip.stock.finance.sina.com.cn": 2.0}}
+    sources:
+      - name: sina_margin_detail
+        url: "https://vip.stock.finance.sina.com.cn/q/go.php/vInvestConsult/kind/rzrq/index.phtml"
+        render: false
+        encoding: gb18030
+        headers: {Referer: "https://finance.sina.com.cn/"}
+        row_selector: "#dataTable tr"
+        fields:
+          seq: {sel: "td:nth-child(1)", attr: text, type: int}
+          code: {sel: "td:nth-child(2)", attr: text, regex: "(\\d{6})"}
+          name: {sel: "td:nth-child(3)", attr: text}
+          margin_finance: {sel: "td:nth-child(4)", attr: text, type: float}
+          margin_short: {sel: "td:nth-child(5)", attr: text, type: float}
+        x_normalize:
+          flow_type: margin
+          x_semantics: pending_header_confirmation
+        notes: >
+          表头为「序号/股票代码/股票名称/融资/融券」，融资融券两列的金额单位未在页面明写，
+          故只映射到 margin_finance / margin_short 并标 x_semantics=pending_header_confirmation，
+          **不冒充融资余额/融券余额**。
+
+  # 6) 龙虎榜席位明细（§11 待验证 #3）：东财 datacenter RPT_BILLBOARD_DAILYDETAILSBUY
+  lhb_detail:
+    entity: lhb_seat
+    zone: a_share
+    throttle: {per_domain_interval: {"datacenter-web.eastmoney.com": 2.0}}
+    sources:
+      - name: em_lhb_seat_buy
+        url: >-
+          https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=ALL&filter=(TRADE_DATE%3D%27{date}%27)&pageNumber=1&pageSize=100&sortColumns=BUY&sortTypes=-1&source=WEB&client=WEB
+        render: false
+        date_offset_days: -1
+        mode_parse: json
+        json_path: "result.data"
+        row_fields:
+          code: {attr: SECURITY_CODE}
+          trade_date: {attr: TRADE_DATE}
+          seat_name: {attr: OPERATEDEPT_NAME}
+          buy_amount: {attr: BUY, type: float}
+          sell_amount: {attr: SELL, type: float}
+          change_pct: {attr: CHANGE_RATE, type: float}
+          close_price: {attr: CLOSE_PRICE, type: float}
+          explanation: {attr: EXPLANATION}
+        x_normalize: {side: buy}
+        notes: "字段 OPERATEDEPT_NAME/BUY/SELL 实测齐全；按 TRADE_DATE 过滤，pageSize=100"
+      - name: em_lhb_seat_sell
+        url: >-
+          https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSSELL&columns=ALL&filter=(TRADE_DATE%3D%27{date}%27)&pageNumber=1&pageSize=100&sortColumns=SELL&sortTypes=-1&source=WEB&client=WEB
+        render: false
+        date_offset_days: -1
+        mode_parse: json
+        json_path: "result.data"
+        row_fields:
+          code: {attr: SECURITY_CODE}
+          trade_date: {attr: TRADE_DATE}
+          seat_name: {attr: OPERATEDEPT_NAME}
+          buy_amount: {attr: BUY, type: float}
+          sell_amount: {attr: SELL, type: float}
+          explanation: {attr: EXPLANATION}
+        x_normalize: {side: sell}

@@ -1,0 +1,32 @@
+# ---- 密钥与环境 ----
+.env
+.env.*
+!.env.example
+*.local
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# ---- 运行期数据（可由 fixtures + 采集重建，体积大且每日变化）----
+data/cache/
+data/bt/
+data/std/
+data/series/
+data/raw/
+data/manual/
+data/snapshots/
+
+# ---- 设计过程产物（截图与检查器，保留本地）----
+.perfection/
+.taste-skill/
+shots/
+
+# ---- 杂项 ----
+*.bak
+*.tmp
+*.log
+Thumbs.db
+desktop.ini

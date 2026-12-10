@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "linkage",
+  "zone": "money_flow",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043810-money_flow-linkage-01",
+  "data_as_of": "2026-12-10T04:38:10+08:00",
+  "produced_at": "2026-12-10T04:38:10+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine.linkage",
+    "endpoint": "playbook.yaml",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 2,
+  "records": [
+    {
+      "rule_id": "FLOW-04",
+      "label": "两融温度",
+      "zone": "money_flow",
+      "direction": "mixed",
+      "strength": 50,
+      "grade": "grade3",
+      "relation": "direct",
+      "sector_name": "杠杆情绪",
+      "sector_code": null,
+      "horizon": "T+1",
+      "rationale": "两融未接入（东财报表名不存在，需人工 CSV），杠杆温度留空",
+      "trigger_evidence": [
+        "margin_buy_ratio=None"
+      ],
+      "invalidated": [],
+      "source": "market",
+      "event_id": null,
+      "event_type": null,
+      "rank": 1
+    },
+    {
+      "rule_id": "HK-LINK-01",
+      "label": "三市联动",
+      "zone": "hk_stock",
+      "direction": "mixed",
+      "strength": 45,
+      "grade": "grade3",
+      "relation": "indirect",
+      "sector_name": "三市风险偏好",
+      "sector_code": null,
+      "horizon": "T+1",
+      "rationale": "状态 divergent：谨慎，强调结构性机会",
+      "trigger_evidence": [
+        "us_NDX=None",
+        "hstech=None"
+      ],
+      "invalidated": [],
+      "source": "market",
+      "event_id": null,
+      "event_type": null,
+      "rank": 2
+    }
+  ],
+  "x_summary": {
+    "signals": 2,
+    "rules_hit": 2,
+    "rules_total": 21,
+    "unhit_rules": [
+      "AI-CAPEX-01",
+      "AI-CHIP-02",
+      "AI-MODEL-01",
+      "FLOW-01",
+      "FLOW-02",
+      "FLOW-03",
+      "HK-AH-01",
+      "HK-NORTH-01",
+      "HK-SOUTH-01",
+      "TRUMP-BIO-01",
+      "TRUMP-CHIP-01",
+      "TRUMP-DEF-01",
+      "TRUMP-ENERGY-01",
+      "TRUMP-FED-01",
+      "TRUMP-FED-02",
+      "TRUMP-FX-01",
+      "TRUMP-GEO-01",
+      "TRUMP-TARIFF-01",
+      "TRUMP-TARIFF-02"
+    ],
+    "link_state": "divergent",
+    "rules_version": 1
+  },
+  "x_copy": {
+    "subtitle": "联动信号 2 条（正 0 / 负 0），三市状态 divergent",
+    "conclusion": "跨市场：divergent；最强信号 FLOW-04，指向 杠杆情绪。",
+    "key_points": [
+      "FLOW-04：杠杆情绪 mixed 强度 50",
+      "HK-LINK-01：三市风险偏好 mixed 强度 45"
+    ]
+  },
+  "x_market": {
+    "us_index": {
+      "DJIA": null,
+      "NDX": null,
+      "SPX": null,
+      "UDI": null,
+      "SOXX": null,
+      "SOXX_is_proxy": false
+    },
+    "us10y": null,
+    "hstech": null,
+    "south_net_hkd_bn": null,
+    "ah_premium": []
+  }
+}

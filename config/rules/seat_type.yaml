@@ -1,0 +1,18 @@
+# 席位类型判定规则（data-contract.md §3）
+# 顺序敏感：从上往下命中，先命中先定；都不中走 default。
+# 运营可在 Web 控制台追加关键词，追加需留痕（追加到 keywords 里，不要改结构）。
+version: 1
+source: "data-contract.md §3 席位类型判定规则"
+default: broker_seat
+
+rules:
+  - seat_type: institution
+    label: 机构专用
+    keywords: [机构专用, 机构席位, 机构, 基金专用, 保险专用, 社保专用, QFII]
+  - seat_type: northbound
+    label: 陆股通/港股通席位
+    keywords: [沪股通, 深股通, 港股通, 陆股通, 北向, 深港通, 沪港通]
+  # 其余全部落到 default: broker_seat（普通营业部/游资）
+  - seat_type: broker_seat
+    label: 普通营业部（游资）
+    keywords: [证券营业部, 分公司, 证券股份, 证券有限责任公司, 证券有限公司]

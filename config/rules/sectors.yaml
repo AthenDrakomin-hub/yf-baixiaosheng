@@ -1,0 +1,262 @@
+# 板块词表（新闻实体抽取 + 事件板块映射的唯一词源）
+# ---------------------------------------------------------------------------
+# 每个条目：
+#   key       稳定标识（事件规则表靠它引用，改名不影响引用）
+#   name      标准中文名（写进 event.mapped_sectors[].sector_name / sector_flow 对齐）
+#   aliases   新闻里可能出现的写法（做实体抽取，长度 >= 2 才参与匹配）
+#   em_names  东财板块名前缀/全名（用于运行时把 name 反解成 BK 号）
+#   code      东财 BK 号；留 null 时运行时用「实时板块字典」按 em_names 反解
+#   exposure  该板块海外收入占比分位（0.6—1.0），事件强度 strength 的暴露度系数
+#
+# 反解来源：collector `sector_flow` 的 last_good / fixture（496 个行业板块全量）。
+# `python scripts/collect_check.py --capture` 抓一次后，code 会自动补全；
+# 想写死就直接把 BK 号填进 code。
+# ---------------------------------------------------------------------------
+
+version: 1
+
+vocabulary:
+
+  # ---------------- 科技 / AI 链 ----------------
+  - key: semiconductor
+    name: 半导体
+    em_names: [半导体, 半导体设备, 集成电路, 分立器件, 半导体材料]
+    aliases: [半导体, 芯片, 集成电路, 晶圆, 晶圆厂, 光刻机, 光刻胶, 存储芯片, 封测, 先进制程, EDA, 分立器件]
+    exposure: 0.9
+  - key: semiconductor_equipment
+    name: 半导体设备
+    em_names: [半导体设备, 半导体]
+    aliases: [半导体设备, 光刻设备, 刻蚀机, 薄膜沉积, 量测设备, 大基金]
+    exposure: 0.85
+  - key: computer_equipment
+    name: 计算机设备
+    em_names: [计算机设备, 其他计算机设备, 计算机]
+    aliases: [计算机设备, 服务器, 交换机, 路由器, 算力, 数据中心]
+    exposure: 0.8
+  - key: software
+    name: 软件开发
+    em_names: [软件开发, 软件服务, 计算机应用]
+    aliases: [软件, 应用软件, SaaS, 信创, 工业软件, 操作系统, 数据库]
+    exposure: 0.7
+  - key: consumer_electronics
+    name: 消费电子
+    em_names: [消费电子, 消费电子零部件]
+    aliases: [消费电子, 手机链, 苹果链, 果链, 折叠屏, AI手机, AI PC, 可穿戴]
+    exposure: 0.95
+  - key: communication
+    name: 通信设备
+    em_names: [通信设备, 通信服务, 通信]
+    aliases: [通信设备, 光模块, 光通信, 光纤, 5G, 6G, 卫星互联网, 基站]
+    exposure: 0.85
+  - key: cpo
+    name: 光模块
+    em_names: [通信设备, 光学光电子]
+    aliases: [光模块, CPO, 800G, 1.6T, 硅光, 高速光通信]
+    exposure: 0.9
+  - key: ai_application
+    name: 人工智能
+    em_names: [软件开发, 计算机设备, IT服务]
+    aliases: [人工智能, 大模型, AI应用, AI Agent, 智能体, AIGC, 生成式, 多模态, 算力租赁]
+    exposure: 0.75
+  - key: media
+    name: 传媒
+    em_names: [传媒, 文化传媒, 影视院线]
+    aliases: [传媒, 影视, 游戏, 短剧, 出版, 广告, IP衍生]
+    exposure: 0.5
+
+  # ---------------- 新能源 / 电力链 ----------------
+  - key: photovoltaic
+    name: 光伏设备
+    em_names: [光伏设备, 光伏]
+    aliases: [光伏, 组件, 硅料, 硅片, 电池片, 逆变器, 太阳能, 双反]
+    exposure: 0.95
+  - key: battery
+    name: 电池
+    em_names: [电池, 锂电池, 电源设备]
+    aliases: [锂电, 电池, 动力电池, 固态电池, 电解液, 隔膜, 正极, 负极, 磷酸铁锂]
+    exposure: 0.9
+  - key: energy_storage
+    name: 储能
+    em_names: [电源设备, 电池, 电力设备]
+    aliases: [储能, 储能系统, 工商业储能, 大储, 电化学储能]
+    exposure: 0.85
+  - key: wind
+    name: 风电设备
+    em_names: [风电设备, 风电]
+    aliases: [风电, 海上风电, 风机, 塔筒, 叶片]
+    exposure: 0.8
+  - key: power_equipment
+    name: 电力设备
+    em_names: [电力设备, 电网设备, 电力行业]
+    aliases: [电力设备, 电网, 特高压, 变压器, 开关柜, 智能电网, 设备更新]
+    exposure: 0.7
+  - key: nuclear
+    name: 核电
+    em_names: [电力行业, 核电]
+    aliases: [核电, 核聚变, 可控核聚变, 核电机组, 铀]
+    exposure: 0.5
+
+  # ---------------- 高端制造 ----------------
+  - key: robot
+    name: 机器人
+    em_names: [机器人, 通用设备, 专用设备, 自动化设备]
+    aliases: [机器人, 人形机器人, 减速器, 丝杠, 灵巧手, 伺服, 工业机器人, 特斯拉产业链]
+    exposure: 0.8
+  - key: auto_parts
+    name: 汽车零部件
+    em_names: [汽车零部件, 汽车整车, 汽车服务]
+    aliases: [汽车零部件, 汽零, 汽车电子, 一体化压铸, 车灯, 座舱, 空气悬架]
+    exposure: 0.95
+  - key: auto_vehicle
+    name: 汽车整车
+    em_names: [汽车整车, 乘用车, 商用车]
+    aliases: [整车, 乘用车, 新能源车, 造车新势力, 智驾, 智能驾驶, 电动车]
+    exposure: 0.85
+  - key: machinery
+    name: 工程机械
+    em_names: [工程机械, 通用设备, 专用设备]
+    aliases: [工程机械, 挖掘机, 起重机, 叉车, 机械]
+    exposure: 0.75
+  - key: defense
+    name: 军工
+    em_names: [航天航空, 国防军工, 兵器兵装, 船舶制造]
+    aliases: [军工, 国防, 航空航天, 导弹, 军贸, 军费, 大飞机, 商业航天]
+    exposure: 0.55
+  - key: ship
+    name: 船舶制造
+    em_names: [船舶制造, 航运港口]
+    aliases: [船舶, 造船, 船厂, 新船订单, 集装箱船, 油轮]
+    exposure: 0.9
+  - key: aviation
+    name: 航空机场
+    em_names: [航空机场, 航空运输]
+    aliases: [航空, 民航, 客座率, 国际航线, 免签]
+    exposure: 0.6
+
+  # ---------------- 资源 / 周期 ----------------
+  - key: rare_earth
+    name: 稀土
+    em_names: [小金属, 有色金属, 稀有金属]
+    aliases: [稀土, 稀土永磁, 氧化镨钕, 出口配额, 中重稀土, 永磁]
+    exposure: 0.85
+  - key: nonferrous
+    name: 有色金属
+    em_names: [有色金属, 工业金属, 贵金属]
+    aliases: [有色, 铜, 铝, 电解铝, 锌, 镍, 钴, LME]
+    exposure: 0.85
+  - key: gold
+    name: 黄金
+    em_names: [贵金属, 黄金]
+    aliases: [黄金, 金价, 央行购金, 避险, 白银]
+    exposure: 0.7
+  - key: oil
+    name: 石油石化
+    em_names: [石油行业, 石油石化, 油气开采, 炼化]
+    aliases: [石油, 原油, 油价, 布伦特, 成品油, 天然气, 炼化, OPEC]
+    exposure: 0.9
+  - key: coal
+    name: 煤炭
+    em_names: [煤炭行业, 煤炭开采]
+    aliases: [煤炭, 动力煤, 焦煤, 煤价, 保供]
+    exposure: 0.6
+  - key: chemical
+    name: 化工
+    em_names: [化学制品, 化学原料, 化工, 化学纤维]
+    aliases: [化工, 化纤, 纯碱, 农药, 化肥, 磷化工, 钛白粉]
+    exposure: 0.75
+  - key: steel
+    name: 钢铁
+    em_names: [钢铁行业, 特钢]
+    aliases: [钢铁, 螺纹钢, 粗钢, 铁矿石, 限产, 反倾销]
+    exposure: 0.8
+  - key: shipping
+    name: 航运港口
+    em_names: [航运港口, 水上运输, 港口]
+    aliases: [航运, 运价, 集运指数, 干散货, 红海, 绕行, 港口]
+    exposure: 0.95
+  - key: agriculture
+    name: 农牧饲渔
+    em_names: [农牧饲渔, 农业种植, 养殖业]
+    aliases: [农业, 农产品, 大豆, 玉米, 小麦, 种业, 转基因, 猪肉, 生猪, 饲料, 养殖]
+    exposure: 0.7
+
+  # ---------------- 金融 ----------------
+  - key: bank
+    name: 银行
+    em_names: [银行, 国有大型银行, 股份制银行]
+    aliases: [银行, 净息差, 存款利率, 降准, 社融, 信贷]
+    exposure: 0.2
+  - key: broker
+    name: 证券
+    em_names: [证券, 券商, 多元金融]
+    aliases: [券商, 证券, 投行, 并购重组, 两融, 资本市场, 注册制]
+    exposure: 0.2
+  - key: insurance
+    name: 保险
+    em_names: [保险, 多元金融]
+    aliases: [保险, 保费, 偿付能力, 险资, 长端利率]
+    exposure: 0.15
+  - key: realestate
+    name: 房地产开发
+    em_names: [房地产开发, 房地产服务, 房地产]
+    aliases: [房地产, 楼市, 房贷, 保交楼, 城中村, 收储, 限购]
+    exposure: 0.15
+
+  # ---------------- 消费 / 医药 ----------------
+  - key: liquor
+    name: 白酒
+    em_names: [酿酒行业, 白酒, 食品饮料]
+    aliases: [白酒, 高端酒, 批价, 库存周期, 消费税]
+    exposure: 0.3
+  - key: food
+    name: 食品饮料
+    em_names: [食品饮料, 食品加工, 饮料制造]
+    aliases: [食品, 饮料, 乳制品, 调味品, 预制菜, 零食]
+    exposure: 0.35
+  - key: home_appliance
+    name: 家电
+    em_names: [家电行业, 白色家电, 黑色家电, 小家电]
+    aliases: [家电, 白电, 黑电, 空调, 冰箱, 以旧换新, 出海]
+    exposure: 0.85
+  - key: pharma
+    name: 医药生物
+    em_names: [化学制药, 生物制品, 医药商业, 医疗器械, 中药, 医疗服务, 医药生物]
+    aliases: [医药, 创新药, 生物药, 集采, 医保谈判, CXO, 疫苗, 器械, License-out, BD交易]
+    exposure: 0.6
+  - key: biotech
+    name: 生物制品
+    em_names: [生物制品, 化学制药, 医疗服务]
+    aliases: [生物药, 抗体, ADC, 细胞治疗, GLP-1, 减重药, 临床三期]
+    exposure: 0.65
+  - key: tourism
+    name: 旅游酒店
+    em_names: [旅游酒店, 酒店餐饮, 景点旅游, 旅游景区]
+    aliases: [旅游, 出行, 酒店, 免税, 景区, 客流量, 免签, 假期]
+    exposure: 0.4
+
+  # ---------------- 基建 / 其它 ----------------
+  - key: construction
+    name: 基建
+    em_names: [工程建设, 建筑装饰, 基础建设, 水泥建材]
+    aliases: [基建, 专项债, 开工, 水泥, 建筑, 城投, 水利]
+    exposure: 0.3
+  - key: environment
+    name: 环保
+    em_names: [环保行业, 环保设备, 公用事业]
+    aliases: [环保, 固废, 水务, 碳交易, 绿电, 碳中和]
+    exposure: 0.35
+  - key: logistics
+    name: 物流
+    em_names: [物流行业, 快递, 交运设备]
+    aliases: [物流, 快递, 仓储, 供应链, 运价指数]
+    exposure: 0.7
+  - key: power_generation
+    name: 电力
+    em_names: [电力行业, 公用事业]
+    aliases: [电力, 电价, 火电, 水电, 售电, 用电量]
+    exposure: 0.3
+  - key: trade
+    name: 贸易
+    em_names: [贸易行业, 商贸零售, 商业百货]
+    aliases: [外贸, 出口, 进口, 关税, 跨境电商, 转口贸易]
+    exposure: 0.95

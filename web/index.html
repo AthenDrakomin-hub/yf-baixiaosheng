@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>YF 百晓生 · 财经情报控制台</title>
+<meta name="description" content="YF 智能财经百晓生 Web 控制台：A股 / 港股 / 特朗普 / 人工智能 / 金流 五专区交易日情报看板。样例数据。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" focusable="false"><path d="M2 15.5 L7 9.5 L11 12.5 L18 3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/><path d="M2 18.5 H18" stroke="currentColor" stroke-width="2.4" opacity=".45"/></svg></span>
+    <span class="brand-name">YF 百晓生</span>
+    <span class="brand-sub">财经情报控制台</span>
+  </div>
+
+  <dl class="statusbar" id="statusbar">
+    <div class="st"><dt>交易日</dt><dd id="st-date">—</dd></div>
+    <div class="st"><dt>数据时间</dt><dd id="st-asof">—</dd></div>
+    <div class="st"><dt>链路</dt><dd id="st-link"><span class="dot"></span><span id="st-link-t">—</span></dd></div>
+    <div class="st"><dt>下次刷新</dt><dd><span id="st-count">—</span><span class="unit">s</span></dd></div>
+  </dl>
+
+  <div class="topbar-act">
+    <label class="sel">
+      <span>快照</span>
+      <select id="dateSel" aria-label="选择交易日快照"></select>
+    </label>
+    <button class="btn" id="refreshBtn" type="button">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3.2H9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      立即刷新
+    </button>
+  </div>
+</header>
+
+<ol class="clock" id="clock" aria-label="交易日四时段进度">
+  <li data-slot="pre_market"><b>盘前</b><span>07:30</span></li>
+  <li data-slot="open_bell"><b>早盘</b><span>09:25</span></li>
+  <li data-slot="midday"><b>午盘</b><span>11:35</span></li>
+  <li data-slot="close_review"><b>晚间</b><span>18:00</span></li>
+  <li class="clock-now"><b id="clockNow">—</b><span>当前时段</span></li>
+</ol>
+
+<div class="shell">
+  <nav class="rail" aria-label="五大专区">
+    <ol id="navList">
+      <li><a href="#a_share" data-zone-link="a_share"><span class="rail-t">A 股</span><span class="rail-x">涨停 / 情绪 / 选股</span></a></li>
+      <li><a href="#hk_stock" data-zone-link="hk_stock"><span class="rail-t">港股</span><span class="rail-x">恒科 / 南向 / A-H</span></a></li>
+      <li><a href="#trump" data-zone-link="trump"><span class="rail-t">特朗普</span><span class="rail-x">事件 → 板块</span></a></li>
+      <li><a href="#ai" data-zone-link="ai"><span class="rail-t">人工智能</span><span class="rail-x">算力 / 模型 / 应用</span></a></li>
+      <li><a href="#money_flow" data-zone-link="money_flow"><span class="rail-t">金流</span><span class="rail-x">主力 / 南北向 / 两融</span></a></li>
+    </ol>
+    <div class="rail-foot">
+      <p><span id="rail-schema">contract 1.0.0</span></p>
+      <p class="rail-note">样例数据，非实时行情。字段口径见 docs/data-contract.md。</p>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="zone-head" id="zoneHead"></header>
+    <div class="zone" data-zone="a_share"></div>
+    <div class="zone" data-zone="hk_stock" hidden></div>
+    <div class="zone" data-zone="trump" hidden></div>
+    <div class="zone" data-zone="ai" hidden></div>
+    <div class="zone" data-zone="money_flow" hidden></div>
+
+    <footer class="page-foot">
+      <p class="disc">本内容由 YF 智能财经百晓生基于公开市场数据自动生成，仅供研究参考，不构成任何投资建议或买卖要约。文中涉及的个股、板块仅为数据分析与案例说明，不代表推荐。数据来源于公开渠道，可能存在延迟、缺失或口径差异，请以交易所及上市公司公告为准。任何依据本内容作出的投资决策，由投资者自行承担全部风险与后果。市场有风险，投资需谨慎。</p>
+      <p class="foot-meta">YF 智能财经百晓生 · 契约 1.0.0 · 四时段 07:30 / 09:25 / 11:35 / 18:00 · Asia/Shanghai</p>
+    </footer>
+  </main>
+</div>
+
+<noscript>
+  <p class="noscript">控制台需要启用 JavaScript 才能读取快照数据。请在 data/ 目录查看同源 JSON。</p>
+</noscript>
+
+<script src="data/manifest.js"></script>
+<script src="data/day-2026-12-09.js"></script>
+<script src="data/day-2026-12-10.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

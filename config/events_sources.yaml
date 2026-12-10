@@ -1,0 +1,136 @@
+# 事件流爬虫源配置（t30 建立 / t34 相关性治理）
+#
+# 设计口径
+#   · 只抓公开页面：官方新闻室 / 总统行动 / 联邦公报机构过滤页；不碰登录、付费墙、反爬对抗。
+#   · robots 不允许的直接 enabled: false 并写明 robots_status，不抓。
+#   · **先筛后抓**：列表页扫 prefilter_scan 条候选 → include/exclude 关键词预筛 → 只抓通过者的正文
+#     → 用判定层同一份 allowed_types 计算 x_matched_types → **命不中 event_type 的不进流**。
+#     抓到了不等于有用（t30 的教训：15 条官方原文命中 0 条）。
+#
+# 字段说明（t34 新增标 ★）
+#   entry_urls ★    定向入口（专题页/带过滤查询），可多个；缺省退回 list_url
+#   include_keywords ★ 标题/摘要里命中任一才进入正文抓取（空=不过滤）
+#   exclude_keywords ★ 命中任一直接丢弃（First Lady/节日/赦免/地名重命名这类）
+#   prefilter_scan ★ 每入口最多看多少条候选（默认 40）
+#   max_pages/page_param/page_start  翻页（只对 list_url 生效）
+#   main_selectors  正文容器候选，按顺序试、取清洗后最长
+#   rate_sec / per_run_limit / update_minutes  限速、单次抓取上限、刷新频率
+
+version: 2
+
+defaults:
+  rate_sec: 3.0
+  per_run_limit: 6
+  prefilter_scan: 40
+  max_chars: 200000
+  timeout: [6, 25]
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+# 判定层同一份 allowed_types（只读，用来算命中数；本模块不算分、不判方向）
+relevance:
+  kind: events.event_trump
+
+sources:
+  - id: whitehouse_actions
+    name: 白宫总统行动
+    source_type: official
+    lang: en
+    zone_hint: trump
+    entry_urls:
+      - https://www.whitehouse.gov/presidential-actions/
+    mode: http
+    robots_status: allowed
+    item_selector: "div.wp-block-whitehouse-post-template__content"
+    link_selector: "a[href*='/presidential-actions/20']"
+    href_pattern: "/presidential-actions/20\\d\\d/"
+    title_selector: "h2, h3, .wp-block-post-title"
+    time_selector: "time[datetime]"
+    summary_selector: "p"
+    main_selectors: ["main .wp-block-post-content", ".wp-block-post-content", "main"]
+    include_keywords: [china, chinese, tariff, trade, export control, export, sanction, semiconductor,
+                       chip, defense, energy, federal reserve, interest rate, emergency, executive order,
+                       national security, import, duty, investment restriction, outbound]
+    exclude_keywords: [first lady, holiday, christmas, thanksgiving, birthday, pardon, remembrance,
+                       renaming, nomination, appointment, "order of succession", medal, ceremony]
+    prefilter_scan: 40
+    per_run_limit: 6
+    update_minutes: 15
+    note: "实测 200，专题页 10 条；总统行动标题天然偏政策，但仍需 include 过滤（名单里大量 succession/nomination）"
+
+  - id: federal_register_agencies
+    name: 联邦公报（机构过滤）
+    source_type: official
+    lang: en
+    zone_hint: trump
+    entry_urls:
+      - "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=commerce-department"
+      - "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=treasury-department"
+      - "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=defense-department"
+      - "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=united-states-trade-representative"
+    mode: http
+    robots_status: allowed
+    item_selector: "div.document-wrapper"
+    link_selector: "a[href*='/documents/20']"
+    href_pattern: "/documents/20\\d\\d/\\d\\d/\\d\\d/"
+    title_selector: "h5, .title"
+    time_selector: ""
+    text_pattern: "(\\d\\d/\\d\\d/20\\d\\d)"
+    main_selectors: ["#fulltext_content_area", ".document-detail", "main"]
+    include_keywords: [china, chinese, tariff, antidumping, countervailing, export control, sanction,
+                       semiconductor, entity list, investment, national security, defense, energy,
+                       federal reserve, interest rate, duty]
+    exclude_keywords: [remembrance, renaming, geographic features, special observances, airworthiness,
+                       fisheries of the, pacific halibut, drawbridge]
+    prefilter_scan: 40
+    per_run_limit: 8
+    update_minutes: 15
+    note: "实测 DOC 机构页 200，200 条文档，标题直接带「People's Republic of China」的反倾销/反补贴案；比全量 presidential documents 相关得多"
+
+  - id: ustr_press
+    name: USTR 新闻稿
+    source_type: official
+    lang: en
+    zone_hint: trump
+    entry_urls:
+      - https://ustr.gov/about-us/policy-offices/press-office/press-releases
+    mode: http
+    robots_status: allowed
+    item_selector: "li"
+    link_selector: "a[href*='/press-releases/20']"
+    href_pattern: "/press-releases/20\\d\\d/"
+    title_selector: ""
+    time_selector: ""
+    text_pattern: "(20\\d\\d-\\d\\d-\\d\\d)"
+    main_selectors: [".field--name-body", "article", "main"]
+    include_keywords: [china, chinese, tariff, section 301, section 232, trade, export, sanction,
+                       semiconductor, duty, investigation, agreement, enforcement]
+    exclude_keywords: [ambassador greer tours, robotics innovation, farmers welcome, working group,
+                       hearing, nomination, statement on the passing, tribute]
+    prefilter_scan: 40
+    per_run_limit: 6
+    update_minutes: 15
+    note: "新闻稿列表混杂大量礼节性行程；靠 include（china/tariff/section 301）过滤"
+
+  - id: cls_telegraph
+    name: 财联社电报
+    source_type: media
+    lang: zh
+    zone_hint: trump
+    enabled: false
+    disabled_reason: "JSON 接口需签名（/v1/roll/get_roll_list 返回 errno=10012 签名错误）；页面渲染 goto 超时（20s×3，45s 无 DOM）——需签名且渲染不可用，放弃"
+    list_url: https://www.cls.cn/telegraph
+    mode: playwright
+    robots_status: allowed
+    update_minutes: 5
+
+  - id: reuters_policy
+    name: 路透政策页
+    source_type: media
+    lang: en
+    zone_hint: trump
+    enabled: false
+    list_url: https://www.reuters.com/markets/
+    mode: http
+    robots_status: disallowed
+    disabled_reason: "robots 限制 + 反爬（403/JS 挑战）；按纪律不抓，改用官方源与财联社"
+    update_minutes: 5

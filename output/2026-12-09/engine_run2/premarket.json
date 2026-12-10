@@ -1,0 +1,567 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "report",
+  "zone": "a_share",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043817-a_share-report-01",
+  "data_as_of": "2026-12-10T04:17:23+08:00",
+  "produced_at": "2026-12-10T04:38:17+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine",
+    "endpoint": "",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 1,
+  "records": [
+    {
+      "report_id": "a_share-premarket-20261209",
+      "report_type": "premarket",
+      "version": 1,
+      "title": "盘前｜均衡档，计算机应用服领涨",
+      "subtitle": "隔夜纳指 -0.77%，恒生科技 -0.73%，昨日涨停 53 家",
+      "conclusion": "情绪温度 61.97（均衡），主线看计算机应用服务业、电子；今日精选 3 只，仓位建议 3—5 成（均衡档）。",
+      "key_points": [
+        "情绪温度 61.97：主力 None、两融 None、南向 None、涨停结构 61.97（cross_section_proxy）",
+        "赚钱效应 26.79：上涨 1024 家 / 下跌 4463 家，炸板率 28.4%，最高连板 5",
+        "龙虎榜 59 只，机构净额 -5.2 亿，全榜净买 -7.8 亿",
+        "三市联动：divergent",
+        "南向净买入 +840.0 亿港元（源字段语义待复测）"
+      ],
+      "headline": [
+        {
+          "rank": 1,
+          "text": "US Congress to weigh 2027 defence bill plugging China AI chi",
+          "impact": "mixed",
+          "sectors": [
+            "半导体",
+            "半导体设备"
+          ],
+          "x_event_id": "evt-20261210-0007",
+          "x_intensity": 82
+        },
+        {
+          "rank": 2,
+          "text": "CEO indicted in AI chip export case - The Arkansas Democrat-",
+          "impact": "mixed",
+          "sectors": [
+            "半导体",
+            "半导体设备"
+          ],
+          "x_event_id": "evt-20261210-0008",
+          "x_intensity": 76
+        },
+        {
+          "rank": 3,
+          "text": "Congress is fast-tracking AI chip export controls to China i",
+          "impact": "mixed",
+          "sectors": [
+            "半导体",
+            "半导体设备"
+          ],
+          "x_event_id": "evt-20261210-0009",
+          "x_intensity": 76
+        },
+        {
+          "rank": 4,
+          "text": "美联储利率决议及沃什发布会要点总结：美联储宣布加息25个基点，预计明年将继续加息，沃什暗示点阵图或被取消",
+          "impact": "positive",
+          "sectors": [
+            "黄金",
+            "生物制品"
+          ],
+          "x_event_id": "evt-20261210-0001",
+          "x_intensity": 74
+        },
+        {
+          "rank": 5,
+          "text": "美联储主席沃什结束新闻发布会。",
+          "impact": "positive",
+          "sectors": [
+            "黄金",
+            "生物制品"
+          ],
+          "x_event_id": "evt-20261210-0002",
+          "x_intensity": 74
+        },
+        {
+          "rank": 6,
+          "text": "美联储主席沃什：在1月FOMC会议上，其中一个工作组将汇报其调查结果。",
+          "impact": "positive",
+          "sectors": [
+            "黄金",
+            "生物制品"
+          ],
+          "x_event_id": "evt-20261210-0004",
+          "x_intensity": 74
+        }
+      ],
+      "sectors": [
+        {
+          "rank": 1,
+          "name": "计算机应用服务业",
+          "code": "hangye_ZG87",
+          "score": 100.0,
+          "drivers": [
+            "主力净额排名第 1"
+          ],
+          "evidence": [
+            "主力净额 +66.3 亿（排名 1）"
+          ],
+          "x_flow_confirmed": false,
+          "x_flow_label": "资金关注但缺接力",
+          "x_net_amount": 6630547748.16,
+          "x_limit_up_count": null,
+          "x_max_consecutive": null,
+          "x_events": []
+        },
+        {
+          "rank": 2,
+          "name": "电子",
+          "code": "hangye_ZC5",
+          "score": 98.5,
+          "drivers": [
+            "主力净额排名第 2"
+          ],
+          "evidence": [
+            "主力净额 +54.1 亿（排名 2）"
+          ],
+          "x_flow_confirmed": false,
+          "x_flow_label": "资金关注但缺接力",
+          "x_net_amount": 5406050345.972,
+          "x_limit_up_count": null,
+          "x_max_consecutive": null,
+          "x_events": []
+        },
+        {
+          "rank": 3,
+          "name": "证券、期货业",
+          "code": "hangye_ZI21",
+          "score": 97.0,
+          "drivers": [
+            "主力净额排名第 3"
+          ],
+          "evidence": [
+            "主力净额 +33.9 亿（排名 3）"
+          ],
+          "x_flow_confirmed": false,
+          "x_flow_label": "资金关注但缺接力",
+          "x_net_amount": 3391261131.47,
+          "x_limit_up_count": null,
+          "x_max_consecutive": null,
+          "x_events": []
+        }
+      ],
+      "picks": [
+        {
+          "code": "600255",
+          "name": "鑫科材料",
+          "reason": "09:30:20 首封、涨幅 9.86%；风险：一字板难接力",
+          "entry_zone": {
+            "low": 3.03,
+            "high": 3.2
+          },
+          "invalid_conditions": [
+            "所属板块当日涨停家数少于 2 家则放弃（当前 1 家）",
+            "次日高开超过 7% 则放弃追高",
+            "跌破 3.03 元（买入区间下沿）则止损"
+          ],
+          "risk_tags": [
+            "一字板难接力"
+          ],
+          "horizon": "T+3",
+          "confidence": 0.73,
+          "x_score": 75.05,
+          "x_components": {
+            "vol_ratio": 93.85,
+            "seal_ratio": 49.8,
+            "consecutive": 80.0,
+            "sector_heat": 51.28,
+            "turnover_rate": 82.67,
+            "lhb_quality": 73.0,
+            "seal_time": 100.0,
+            "change_pct": 96.0
+          },
+          "x_seal_ratio": 0.63,
+          "x_vol_ratio": 6.77,
+          "x_consecutive": 2
+        },
+        {
+          "code": "002467",
+          "name": "二六三",
+          "reason": "涨幅 9.98%、换手 13.8%；短板是封板时间（25 分）",
+          "entry_zone": {
+            "low": 4.92,
+            "high": 5.2
+          },
+          "invalid_conditions": [
+            "所属板块当日涨停家数少于 2 家则放弃（当前 1 家）",
+            "次日高开超过 7% 则放弃追高",
+            "跌破 4.92 元（买入区间下沿）则止损"
+          ],
+          "risk_tags": [],
+          "horizon": "T+3",
+          "confidence": 0.71,
+          "x_score": 72.34,
+          "x_components": {
+            "vol_ratio": 85.15,
+            "seal_ratio": 68.54,
+            "consecutive": 80.0,
+            "sector_heat": 51.28,
+            "turnover_rate": 85.5,
+            "lhb_quality": null,
+            "seal_time": 24.56,
+            "change_pct": 98.0
+          },
+          "x_seal_ratio": 1.21,
+          "x_vol_ratio": 5.03,
+          "x_consecutive": 2
+        },
+        {
+          "code": "603370",
+          "name": "华新精科",
+          "reason": "涨幅 10.00%、封单占流通市值 2.05%；风险：流通盘偏小",
+          "entry_zone": {
+            "low": 24.23,
+            "high": 25.6
+          },
+          "invalid_conditions": [
+            "所属板块当日涨停家数少于 2 家则放弃（当前 2 家）",
+            "次日高开超过 7% 则放弃追高",
+            "跌破 24.23 元（买入区间下沿）则止损"
+          ],
+          "risk_tags": [
+            "流通盘偏小"
+          ],
+          "horizon": "T+3",
+          "confidence": 0.71,
+          "x_score": 71.41,
+          "x_components": {
+            "vol_ratio": 60.38,
+            "seal_ratio": 85.38,
+            "consecutive": 60.0,
+            "sector_heat": 57.92,
+            "turnover_rate": 84.09,
+            "lhb_quality": null,
+            "seal_time": 84.8,
+            "change_pct": 98.33
+          },
+          "x_seal_ratio": 2.05,
+          "x_vol_ratio": 3.03,
+          "x_consecutive": 1
+        }
+      ],
+      "risks": [
+        {
+          "level": "high",
+          "type": "policy",
+          "text": "10Y 美债收益率缺失（数据源不可得），美联储路径无法定量判断，涉利率的板块结论只作方向提示"
+        },
+        {
+          "level": "high",
+          "type": "structure",
+          "text": "炸板率 28.4% 偏高，接力资金不稳，追高易被闷杀"
+        },
+        {
+          "level": "medium",
+          "type": "structure",
+          "text": "最高板 5 板，高位股一旦断板容易带动情绪退潮"
+        }
+      ],
+      "money_signal": {
+        "temperature": 61.97,
+        "state": "balanced",
+        "components": {
+          "main_net_5d": null,
+          "margin_ratio": null,
+          "southbound": null,
+          "limit_up_structure": 61.97
+        },
+        "x_percentile_source": "cross_section_proxy",
+        "x_state_label": "均衡",
+        "x_detail": {
+          "main": {
+            "net_sum": 69519118521.3,
+            "amount_total": 1430890023540.0,
+            "sectors": 100,
+            "caliber": "sector_top_n_sum",
+            "ratio": 0.048585,
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "margin": {
+            "margin_buy_ratio": null,
+            "percentile": null,
+            "source": null
+          },
+          "south": {
+            "south_net_hkd_bn": 840.0,
+            "x_semantics": "quota_usage_suspected",
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "limit": {
+            "parts": {
+              "max_consecutive": 85.0,
+              "broken_rate": 42.916,
+              "limit_up_count": 58.0
+            },
+            "raw": {
+              "max_consecutive": 5,
+              "broken_rate": 28.38,
+              "limit_up_count": 53
+            },
+            "percentile": null,
+            "source": "cross_section_proxy"
+          }
+        },
+        "x_weights": {
+          "limit": 1.0
+        }
+      },
+      "watchlist": [
+        {
+          "time": "2026-12-09T09:25:00+08:00",
+          "item": "集合竞价量能与高开幅度",
+          "why": "验证昨日封板资金是否愿意继续接力"
+        },
+        {
+          "time": "2026-12-09T10:00:00+08:00",
+          "item": "首板晋级二板数量",
+          "why": "判断接力资金强弱"
+        },
+        {
+          "time": "2026-12-09T21:30:00+08:00",
+          "item": "美债 10Y 与美元指数",
+          "why": "10Y 数据源缺失，只能通过新闻口径跟踪利率方向"
+        }
+      ],
+      "data_gaps": [
+        {
+          "field": "fund_flow.northbound.net_amount",
+          "reason": "北向净买入自 2024-08-19 起停止披露",
+          "impact": "北向只能做活跃度提示，不参与温度",
+          "since": "2024-08-19"
+        },
+        {
+          "field": "hk_quote.ah_premium_pct",
+          "reason": "A-H 溢价需三源同时点对齐且 A 股价格可得",
+          "impact": "A-H 联动只做方向提示",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "quote.US10Y.yield_pct",
+          "reason": "10Y 收益率无可用免费源（sina globalbd 返回空串、东财 datacenter 报表名不可用、东财 secid 100.US10Y/US10Y/UST10Y/TNX 均 rc=100）",
+          "impact": "TRUMP-FED 规则降级为「利率方向不明」",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "全市场主力净额 5 日累计需 fflow 全量接口或 250 日历史；板块 Top-N 合计正偏，不能当全市场净额",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "两融未接入或当日无数据（T+1 口径）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "南向源字段语义存疑（dayNetAmtIn 收盘后等于额度阈值，疑为额度使用量）→ 不进温度，仅作背景",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.main 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.margin 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.south 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "温度分位：历史样本不足（需 ≥20 交易日，目标 250 日），当前用横截面代理",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        }
+      ],
+      "source_refs": [
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041725-a_share-quote-01",
+          "data_as_of": "2026-12-10T04:17:23+08:00",
+          "x_kind": "quote",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "limit_up_pool",
+          "batch_id": "20261210-041734-a_share-limit_up_pool-01",
+          "data_as_of": "2026-12-09T15:05:00+08:00",
+          "x_kind": "limit_up_pool",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-041739-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:17:39+08:00",
+          "x_kind": "sector_flow",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-042742-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:27:42+08:00",
+          "x_kind": "stock_flow",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "lhb",
+          "batch_id": "20261210-041750-a_share-lhb-01",
+          "data_as_of": "2026-12-09T18:00:00+08:00",
+          "x_kind": "lhb",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "hk_quote",
+          "batch_id": "20261210-041809-hk_stock-hk_quote-01",
+          "data_as_of": "2026-12-09T16:09:00+08:00",
+          "x_kind": "hk_quote",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-041810-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-09T16:00:00+08:00",
+          "x_kind": "southbound",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041816-trump-quote-01",
+          "data_as_of": "2026-12-09T16:00:00-05:00",
+          "x_kind": "index_global",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041819-a_share-quote-01",
+          "data_as_of": "2026-12-09T16:11:58+08:00",
+          "x_kind": "index_cn",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "news_stream",
+          "batch_id": "20261210-041827-mixed-news_stream-01",
+          "data_as_of": "2026-12-10T04:17:06+08:00",
+          "x_kind": "news",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-041850-trump-event-01",
+          "data_as_of": "2026-12-10T04:16:17+08:00",
+          "x_kind": "event_trump",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-041905-ai-event-01",
+          "data_as_of": "2026-12-10T04:16:17+08:00",
+          "x_kind": "event_ai",
+          "x_origin": "fixture"
+        }
+      ],
+      "published_at": "2026-12-10T04:38:17+08:00",
+      "disclaimer": "",
+      "rendered": {},
+      "x_fix_actions": [],
+      "x_validation": {
+        "ok": true,
+        "checks": [],
+        "errors": 0
+      },
+      "x_scan_summary": {
+        "candidates": 53,
+        "excluded": 17,
+        "passed": 36,
+        "below_min_score": 10,
+        "top_n": 10,
+        "min_score": 50.0,
+        "state": "balanced",
+        "blocked_tags": [],
+        "weights": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "rules_version": 1
+      },
+      "x_link_state": "divergent",
+      "x_temperature": {
+        "temperature": 61.97,
+        "state": "balanced",
+        "components": {
+          "main": null,
+          "margin": null,
+          "south": null,
+          "limit": 61.97
+        },
+        "x_percentile_source": "cross_section_proxy",
+        "weights_effective": {
+          "limit": 1.0
+        }
+      }
+    }
+  ],
+  "x_engine": "premarket",
+  "x_offline": true,
+  "x_temperature_detail": {
+    "main": {
+      "net_sum": 69519118521.3,
+      "amount_total": 1430890023540.0,
+      "sectors": 100,
+      "caliber": "sector_top_n_sum",
+      "ratio": 0.048585,
+      "percentile": null,
+      "source": "cross_section_proxy"
+    },
+    "margin": {
+      "margin_buy_ratio": null,
+      "percentile": null,
+      "source": null
+    },
+    "south": {
+      "south_net_hkd_bn": 840.0,
+      "x_semantics": "quota_usage_suspected",
+      "percentile": null,
+      "source": "cross_section_proxy"
+    },
+    "limit": {
+      "parts": {
+        "max_consecutive": 85.0,
+        "broken_rate": 42.916,
+        "limit_up_count": 58.0
+      },
+      "raw": {
+        "max_consecutive": 5,
+        "broken_rate": 28.38,
+        "limit_up_count": 53
+      },
+      "percentile": null,
+      "source": "cross_section_proxy"
+    }
+  }
+}

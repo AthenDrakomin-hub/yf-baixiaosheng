@@ -1,0 +1,1109 @@
+# YF 智能财经百晓生 · 数据采集配置（t3）
+# ---------------------------------------------------------------------------
+# 本文件是采集层的**唯一事实来源**：接口地址、字段映射、超时、限频、启停开关、
+# 主备顺序都在这里。改接口不用改 Python。
+#
+# 约定：
+#   * `sources.<source_id>`  一个物理接口一条；`enabled: false` 的条目必须有
+#     `disabled_reason`，禁止「带病运行」（probe 实测不可用的都在这里关掉）。
+#   * `collectors.<域>.<种类>` 描述逻辑数据种类：主源/备源顺序、分页、stale 阈值。
+#   * 字段映射写法见 yf/mapping.py 文件头注释。
+#   * 环境变量可覆盖任意路径：YF_CFG__a_share__quote__max_pages=2
+#
+# 实测依据：docs/data-sources.md（T1）+ docs/probe-results.md（t3 复查）
+# ---------------------------------------------------------------------------
+
+version: 1
+project: yf-finance-hub
+schema_version: "1.0.0"
+offline: false
+
+paths:
+  data_dir: data
+  cache_dir: data/cache
+  fixtures_dir: data/fixtures
+  raw_dir: data/raw
+
+calendar:
+  # A 股休市日（YYYY-MM-DD）。未维护时退化为「非周末即交易日」，
+  # 国庆/春节等长假期间 trade_date 会算错一天，上线前必须补齐。
+  holidays: []
+
+# 市场枚举白名单（v1.1 前向兼容）
+# ---------------------------------------------------------------------------
+# 代码里不再写死 {SH,SZ,BJ} 校验：扩枚举只改这里。
+# v1.1 计划新增 HK / US / INDEX_CN；INDEX_CN 用于上证指数这类国内指数记录。
+markets:
+  known: [SH, SZ, BJ, HK, US, INDEX_CN]
+  # 港股个股唯一合法归属：只允许出现在 hk_quote，不允许混进 A 股 quote
+  # （同一只标的两个真值 = 数据脏，适配器里有断言拦截）
+  hk_equity_market: HK
+  instrument_types: [equity, index, fx, rate]
+  non_equity_null_fields:
+    [total_mv, float_mv, turnover_rate, vol_ratio, pe_ttm, pb, board, industry,
+     industry_std, limit_up_price, limit_down_price, is_limit_up, is_limit_down]
+
+http:
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+  accept: "application/json, text/plain, */*"
+  accept_encoding: "gzip, deflate"
+  connect_timeout: 5.0
+  read_timeout: 15.0
+  save_raw: false
+
+  retry:
+    max_attempts: 3
+    backoff_base_sec: 0.6
+    backoff_factor: 2.0
+    backoff_max_sec: 8.0
+    jitter_sec: 0.25
+    retry_status: [408, 425, 429, 500, 502, 503, 504]
+    # 429 专用退避（data-sources.md §10.1 经验值），只对 429 生效
+    backoff_429: [3.0, 8.0, 24.0]
+
+  rate_limit:
+    default: {rate_per_sec: 4.0, burst: 4, jitter_ms: [200, 500]}
+    hosts:
+      push2.eastmoney.com: {rate_per_sec: 4.0, burst: 4, jitter_ms: [150, 400]}
+      push2ex.eastmoney.com: {rate_per_sec: 2.0, burst: 2, jitter_ms: [300, 700]}
+      datacenter-web.eastmoney.com: {rate_per_sec: 2.0, burst: 3, jitter_ms: [300, 600]}
+      newsapi.eastmoney.com: {rate_per_sec: 1.0, burst: 2, jitter_ms: [400, 800]}
+      hq.sinajs.cn: {rate_per_sec: 2.0, burst: 2, jitter_ms: [200, 500]}
+      zhibo.sina.com.cn: {rate_per_sec: 0.5, burst: 1, jitter_ms: [500, 900]}
+      qt.gtimg.cn: {rate_per_sec: 2.0, burst: 2, jitter_ms: [200, 500]}
+      www.cls.cn: {rate_per_sec: 1.0, burst: 2, jitter_ms: [400, 800]}
+      www.whitehouse.gov: {rate_per_sec: 0.2, burst: 1, jitter_ms: [600, 1200]}
+      news.google.com: {rate_per_sec: 0.2, burst: 1, jitter_ms: [600, 1200]}
+      api.gdeltproject.org: {rate_per_sec: 0.05, burst: 1, jitter_ms: [800, 1500]}
+
+  circuit:
+    fail_threshold: 3
+    open_sec: 1800
+    # GDELT 的 429 是配额限流，不是故障，不计入熔断（data-sources.md §8.1）
+    treat_429_as_rate_limit: true
+
+cache:
+  enabled: true
+  ttl_sec:
+    quote: 60
+    limit_up_pool: 90
+    lhb: 86400
+    sector_flow: 120
+    stock_flow: 120
+    hk_quote: 60
+    southbound: 300
+    news: 60
+    event_trump: 600
+    event_ai: 600
+    margin: 86400
+    default: 120
+
+# ---------------------------------------------------------------------------
+# 物理接口清单
+# ---------------------------------------------------------------------------
+sources:
+
+  # ========================= A 股行情 =========================
+  eastmoney_push2_clist:
+    label: 东财 push2 全市场行情快照
+    enabled: true
+    kind: quote
+    base: "https://push2.eastmoney.com/api/qt/clist/get"
+    referer: "https://quote.eastmoney.com/"
+    encoding: utf-8
+    # 实测：pz 上限 100（pz>100 返回 502），全市场 5567 条 → 56 页
+    page_size_max: 100
+    params:
+      pn: 1
+      pz: 100
+      po: 1
+      np: 1
+      fltt: 2
+      invt: 2
+      fid: f3
+      fs: "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23"
+      fields: "f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f62,f100,f115,f124"
+    # 分页参数名（翻页时代码替换这三个）
+    page_params: {page: pn, size: pz, sort: fid}
+    field_map:
+      f2: {to: price, type: float, ndigits: 2}
+      f3: {to: change_pct, type: float, ndigits: 2}
+      f4: {to: change_amt, type: float, ndigits: 2}
+      f5: {to: volume, type: int}
+      f6: {to: amount, type: float, ndigits: 2}
+      f7: {to: amplitude_pct, type: float, ndigits: 2}
+      f8: {to: turnover_rate, type: float, ndigits: 2}
+      f9: {to: pe_dynamic, type: float}
+      f10: {to: vol_ratio, type: float, ndigits: 2}
+      f12: {to: code, type: str}
+      f13: {to: f13_raw}
+      f14: {to: name, type: str}
+      f15: {to: high, type: float, ndigits: 2}
+      f16: {to: low, type: float, ndigits: 2}
+      f17: {to: open, type: float, ndigits: 2}
+      f18: {to: prev_close, type: float, ndigits: 2}
+      f20: {to: total_mv, type: float}
+      f21: {to: float_mv, type: float}
+      f22: {to: speed_pct, type: float, ndigits: 2}
+      f23: {to: pb, type: float, ndigits: 2}
+      f62: {to: main_net_amount, type: float}
+      f100: {to: industry, type: str}
+      f115: {to: pe_ttm, type: float, ndigits: 2}
+      f124: {to: quote_ts_epoch}
+    notes: "fltt=2 时价格已是小数，禁止再除 1000；f124 是行情时间戳（epoch 秒），用于延迟度量与 ts"
+
+  sina_hq:
+    label: 新浪行情（A 股备源，按代码批量）
+    enabled: true
+    kind: quote_backup
+    base: "https://hq.sinajs.cn/list="
+    referer: "https://finance.sina.com.cn/"
+    encoding: gb18030
+    timeout: {connect: 5, read: 10}
+    # 位置解析契约（逗号分隔，0 起）：见 data-sources.md §2.2
+    positions:
+      name: 0
+      open: 1
+      prev_close: 2
+      price: 3
+      high: 4
+      low: 5
+      volume_shares: 8
+      amount: 9
+      date: 30
+      time: 31
+    notes: "成交量单位是「股」，契约要求「手」，解析时 ÷100；必须 GB18030 解码 + Referer"
+
+  sina_market_center:
+    label: 新浪行情中心全市场分页（quote 第二备源，能拿全 5582 只）
+    enabled: true
+    kind: quote_backup
+    base: "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
+    count_base: "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeStockCount"
+    referer: "https://finance.sina.com.cn/"
+    encoding: utf-8
+    page_size_max: 100          # 实测 num>100 无效，恒返回 100
+    total_probe: {node: hs_a}   # getHQNodeStockCount?node=hs_a → 5582
+    params:
+      page: 1
+      num: 100
+      sort: symbol
+      asc: 1
+      node: hs_a
+      symbol: ""
+      _s_r_a: page
+    page_params: {page: page, size: num}
+    field_map:
+      symbol: {to: symbol, type: str}
+      code: {to: code, type: str}
+      name: {to: name, type: str}
+      trade: {to: price, type: float}
+      settlement: {to: prev_close, type: float}
+      open: {to: open, type: float}
+      high: {to: high, type: float}
+      low: {to: low, type: float}
+      pricechange: {to: change_amt, type: float}
+      changepercent: {to: change_pct, type: float}
+      volume: {to: volume_shares, type: int}     # 股
+      amount: {to: amount, type: float}          # 元
+      per: {to: pe_ttm, type: float}
+      pb: {to: pb, type: float}
+      mktcap: {to: total_mv_wan, type: float}    # 万元
+      nmc: {to: float_mv_wan, type: float}       # 万元
+      turnoverratio: {to: turnover_rate, type: float}
+      ticktime: {to: ticktime, type: str}
+    notes: >
+      push2 clist 被限流（实测 502/超时）时的全市场兜底：56 页 × 100 条。
+      缺 vol_ratio / speed_pct（源不提供，给 null）；成交量是股要 ÷100，市值是万元要 ×10000。
+      symbol 前缀 sh/sz/bj 决定 market。
+
+  sina_sector_flow:
+    label: 新浪板块资金流（sector_flow 备源，带买卖分项，比东财 f62 更细）
+    enabled: true
+    kind: sector_flow_backup
+    base: "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/MoneyFlow.ssl_bkzj_bk"
+    referer: "https://finance.sina.com.cn/"
+    encoding: utf-8
+    params:
+      page: 1
+      num: 100
+      sort: netamount
+      asc: 0
+      fenlei: 1        # 1=概念板块 2=行业板块（适配器会把两个都拉一遍再合并）
+      bankuai: ""
+      shangzhang: ""
+      _s_r_a: page
+    field_map:
+      category: {to: scope_id, type: str}
+      name: {to: scope_name, type: str}
+      netamount: {to: net_amount, type: float}
+      inamount: {to: buy_amount, type: float}
+      outamount: {to: sell_amount, type: float}
+      ratioamount: {to: net_ratio_raw, type: float}
+      avg_changeratio: {to: change_pct_raw, type: float}
+      ts_symbol: {to: leader_symbol, type: str}
+      ts_name: {to: leader_name, type: str}
+      ts_changeratio: {to: leader_change_raw, type: float}
+      turnover: {to: turnover, type: float}
+    notes: >
+      ⚠ ratioamount / avg_changeratio / ts_changeratio 都是**小数**（0.0068 表示 0.68%），
+      解析时必须 ×100 才符合契约「比率用百分数」。inamount/outamount 是元，直接可用。
+
+  sina_stock_moneyflow:
+    label: 新浪个股资金流（stock_flow 部分覆盖备源，逐只查询）
+    enabled: true
+    kind: stock_flow_backup
+    base: "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/MoneyFlow.ssi_ssfx_flzjtj"
+    referer: "https://finance.sina.com.cn/"
+    encoding: utf-8
+    referer_note: "需要 daima=sh600036 形式（前缀 sh/sz/bj）"
+    fields_map:
+      r0_in: {to: xl_in, type: float}      # 超大单流入
+      r0_out: {to: xl_out, type: float}    # 超大单流出
+      r1_in: {to: l_in, type: float}       # 大单流入
+      r1_out: {to: l_out, type: float}     # 大单流出
+      r2_in: {to: m_in, type: float}
+      r2_out: {to: m_out, type: float}
+      curr_capital: {to: float_shares, type: float}
+      name: {to: name, type: str}
+      trade: {to: price, type: float}
+      changeratio: {to: change_pct_raw, type: float}
+    notes: >
+      主力净额 = (r0_in + r1_in) - (r0_out + r1_out)（超大单+大单）。
+      **只支持逐只查询**，所以只对「已有股票池（涨停池+龙虎榜）」做部分覆盖，
+      记录带 x_backup=sina_money_flow_partial 与 x_coverage，不许冒充全市场排行。
+
+  eastmoney_push2_ulist:
+    label: 东财 ulist 批量行情（按代码取，用于涨停池量比补齐）
+    enabled: true
+    kind: quote_batch
+    base: "https://push2.eastmoney.com/api/qt/ulist.np/get"
+    referer: "https://quote.eastmoney.com/"
+    max_secids_per_call: 60
+    params:
+      fltt: 2
+      fields: "f2,f3,f5,f6,f8,f10,f12,f13,f14,f18,f124"
+    field_map:
+      f2: {to: price, type: float, ndigits: 2}
+      f3: {to: change_pct, type: float, ndigits: 2}
+      f5: {to: volume, type: int}
+      f6: {to: amount, type: float}
+      f8: {to: turnover_rate, type: float, ndigits: 2}
+      f10: {to: vol_ratio, type: float, ndigits: 2}
+      f12: {to: code, type: str}
+      f13: {to: f13_raw}
+      f14: {to: name, type: str}
+      f18: {to: prev_close, type: float, ndigits: 2}
+      f124: {to: quote_ts_epoch}
+    notes: "必须用 ulist.np/get（ulist/get 返回 rc=102）；实测单次 4 个 secid 正常，按 60/批切分"
+
+  # ========================= 涨停池 / 炸板池 =========================
+  eastmoney_ztpool:
+    label: 东财 push2ex 涨停池
+    enabled: true
+    kind: limit_up_pool
+    base: "https://push2ex.eastmoney.com/getTopicZTPool"
+    referer: "https://quote.eastmoney.com/center/gridlist.html"
+    encoding: utf-8
+    # ut 是公开常量，不是账号 key；缺 ut 或 date → HTTP 200 但 rc=102 静默失败
+    params:
+      ut: "7eea3edcaed734bea9cbfc24409ed989"
+      dpt: "wz.ztzt"
+      Pageindex: 0
+      pagesize: 200
+      sort: "fbt:asc"
+      date: "{trade_date_compact}"
+    required_params: [ut, date]
+    field_map:
+      c: {to: code, type: str}
+      m: {to: market_raw}
+      n: {to: name, type: str}
+      p: {to: price, type: float, scale: 0.001, ndigits: 2}   # 6680 → 6.68
+      zdp: {to: change_pct, type: float, ndigits: 2}
+      amount: {to: amount, type: float}
+      ltsz: {to: float_mv, type: float}
+      tshare: {to: total_mv, type: float}
+      hs: {to: turnover_rate, type: float, ndigits: 2}
+      lbc: {to: consecutive_days, type: int}
+      fbt: {to: first_seal_time, type: hhmmss}
+      lbt: {to: last_seal_time, type: hhmmss}
+      fund: {to: seal_amount, type: float}
+      zbc: {to: broken_count, type: int}
+      hybk: {to: industry, type: str}
+      zttj.days: {to: stat_days, type: int}
+      zttj.ct: {to: stat_boards, type: int}
+    notes: >
+      data.total.tc = 全池家数；data.qdate 是**归属交易日**（请求 20261210 也返回 20261209），
+      必须以 qdate 为准。本接口不含 vol_ratio，量比靠 eastmoney_push2_ulist 补齐。
+
+  eastmoney_zbpool:
+    label: 东财 push2ex 炸板池
+    enabled: true
+    kind: broken_pool
+    base: "https://push2ex.eastmoney.com/getTopicZBPool"
+    referer: "https://quote.eastmoney.com/center/gridlist.html"
+    params:
+      ut: "7eea3edcaed734bea9cbfc24409ed989"
+      dpt: "wz.ztzt"
+      Pageindex: 0
+      pagesize: 200
+      sort: "fbt:asc"
+      date: "{trade_date_compact}"
+    field_map:
+      c: {to: code, type: str}
+      m: {to: market_raw}
+      n: {to: name, type: str}
+      p: {to: price, type: float, scale: 0.001, ndigits: 2}
+      ztp: {to: limit_up_price, type: float, scale: 0.001, ndigits: 2}
+      zdp: {to: change_pct, type: float, ndigits: 2}
+      amount: {to: amount, type: float}
+      ltsz: {to: float_mv, type: float}
+      hs: {to: turnover_rate, type: float, ndigits: 2}
+      fbt: {to: first_seal_time, type: hhmmss}
+      zbc: {to: broken_count, type: int}
+      zf: {to: amplitude_pct, type: float, ndigits: 2}
+      hybk: {to: industry, type: str}
+      zttj.days: {to: stat_days, type: int}
+      zttj.ct: {to: stat_boards, type: int}
+    notes: "data-sources.md §3.1 标为待验证，t3 实测 rc=0 且 tc=21，可用；提供 summary.broken_count"
+
+  # ========================= 龙虎榜 =========================
+  eastmoney_datacenter_lhb:
+    label: 东财 datacenter 龙虎榜当日榜单
+    enabled: true
+    kind: lhb_main
+    base: "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    referer: "https://data.eastmoney.com/stock/lhb.html"
+    timeout: {connect: 5, read: 20}
+    params:
+      reportName: "RPT_DAILYBILLBOARD_DETAILSNEW"
+      columns: "ALL"
+      pageNumber: 1
+      pageSize: 500
+      source: "WEB"
+      client: "WEB"
+      sortColumns: "BILLBOARD_NET_AMT"
+      sortTypes: "-1"
+    # 必须带 filter，否则返回 2015 年的老数据
+    filter_template: "(TRADE_DATE='{trade_date}')"
+    field_map:
+      TRADE_DATE: {to: trade_date_raw}
+      SECURITY_CODE: {to: code, type: str}
+      SECURITY_NAME_ABBR: {to: name, type: str}
+      MARKET: {to: market_raw, type: str}
+      SECUCODE: {to: secucode, type: str}
+      CLOSE_PRICE: {to: close_price, type: float, ndigits: 2}
+      CHANGE_RATE: {to: change_pct, type: float, ndigits: 2}
+      EXPLANATION: {to: reason, type: str}
+      EXPLAIN: {to: seat_explain, type: str}
+      ACCUM_AMOUNT: {to: market_amount, type: float}
+      BILLBOARD_BUY_AMT: {to: buy_amount, type: float}
+      BILLBOARD_SELL_AMT: {to: sell_amount, type: float}
+      BILLBOARD_NET_AMT: {to: net_buy, type: float}
+      NET_BS_AMT: {to: net_buy_check, type: float}
+      DEAL_NET_RATIO: {to: net_ratio, type: float, ndigits: 2}
+      TURNOVERRATE: {to: turnover_rate, type: float, ndigits: 2}
+      FREE_MARKET_CAP: {to: free_market_cap, type: float}
+      CHANGE_TYPE: {to: change_type, type: str}
+      TRADE_ID: {to: trade_id, type: str}
+      D1_CLOSE_ADJCHRATE: {to: next_1d_pct, type: float, ndigits: 2}
+      D5_CLOSE_ADJCHRATE: {to: next_5d_pct, type: float, ndigits: 2}
+    notes: "实测 BUY_SEAT/SELL_SEAT 是数字编码不是营业部名，席位明细必须走 *_DAILYDETAILSBUY/SELL"
+
+  eastmoney_datacenter_lhb_buy:
+    label: 东财 datacenter 龙虎榜买入席位明细
+    enabled: true
+    kind: lhb_seats_buy
+    base: "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    referer: "https://data.eastmoney.com/stock/lhb.html"
+    timeout: {connect: 5, read: 25}
+    params:
+      reportName: "RPT_BILLBOARD_DAILYDETAILSBUY"
+      columns: "ALL"
+      pageNumber: 1
+      pageSize: 500
+      source: "WEB"
+      client: "WEB"
+    filter_template: "(TRADE_DATE='{trade_date}')"
+    field_map:
+      SECURITY_CODE: {to: code, type: str}
+      OPERATEDEPT_NAME: {to: seat_name, type: str}
+      OPERATEDEPT_CODE: {to: seat_code, type: str}
+      BUY: {to: buy, type: float}
+      SELL: {to: sell, type: float}
+      NET: {to: net, type: float}
+      EXPLANATION: {to: reason, type: str}
+      CHANGE_TYPE: {to: change_type, type: str}
+      TRADE_ID: {to: trade_id, type: str}
+    notes: "实测可用：单日 345 条 / pageSize=500 一页取完；BUY 报表 = 买入前五席位（side=buy）"
+
+  eastmoney_datacenter_lhb_sell:
+    label: 东财 datacenter 龙虎榜卖出席位明细
+    enabled: true
+    kind: lhb_seats_sell
+    base: "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    referer: "https://data.eastmoney.com/stock/lhb.html"
+    timeout: {connect: 5, read: 25}
+    params:
+      reportName: "RPT_BILLBOARD_DAILYDETAILSSELL"
+      columns: "ALL"
+      pageNumber: 1
+      pageSize: 500
+      source: "WEB"
+      client: "WEB"
+    filter_template: "(TRADE_DATE='{trade_date}')"
+    field_map:
+      SECURITY_CODE: {to: code, type: str}
+      OPERATEDEPT_NAME: {to: seat_name, type: str}
+      OPERATEDEPT_CODE: {to: seat_code, type: str}
+      BUY: {to: buy, type: float}
+      SELL: {to: sell, type: float}
+      NET: {to: net, type: float}
+      EXPLANATION: {to: reason, type: str}
+      CHANGE_TYPE: {to: change_type, type: str}
+      TRADE_ID: {to: trade_id, type: str}
+    notes: "同上，side=sell"
+
+  # ========================= 资金流 =========================
+  eastmoney_push2_sector:
+    label: 东财板块行情+主力净额
+    enabled: true
+    kind: sector_flow
+    base: "https://push2.eastmoney.com/api/qt/clist/get"
+    referer: "https://quote.eastmoney.com/"
+    params:
+      pn: 1
+      pz: 100
+      po: 1
+      np: 1
+      fltt: 2
+      invt: 2
+      fid: f62
+      fs: "m:90+t:2"
+      fields: "f3,f6,f8,f12,f14,f20,f62,f104,f105,f128,f136,f140"
+    page_params: {page: pn, size: pz, sort: fid}
+    page_size_max: 100
+    field_map:
+      f12: {to: scope_id, type: str}
+      f14: {to: scope_name, type: str}
+      f62: {to: net_amount, type: float}
+      f3: {to: change_pct, type: float, ndigits: 2}
+      f104: {to: up_count, type: int}
+      f105: {to: down_count, type: int}
+      f128: {to: leader_name, type: str}
+      f140: {to: leader_code, type: str}
+      f136: {to: leader_change_pct, type: float, ndigits: 2}
+      f20: {to: total_mv, type: float}
+      f8: {to: turnover_rate, type: float, ndigits: 2}
+      f6: {to: amount, type: float}
+    notes: "全部行业板块 496 个；f62 是主力净流入（大单+超大单），不是全部资金净流入"
+
+  eastmoney_push2_stockflow:
+    label: 东财个股主力净额排行
+    enabled: true
+    kind: stock_flow
+    base: "https://push2.eastmoney.com/api/qt/clist/get"
+    referer: "https://quote.eastmoney.com/"
+    params:
+      pn: 1
+      pz: 100
+      po: 1
+      np: 1
+      fltt: 2
+      invt: 2
+      fid: f62
+      fs: "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23"
+      fields: "f2,f3,f6,f8,f12,f13,f14,f62,f100"
+    page_params: {page: pn, size: pz, sort: fid}
+    page_size_max: 100
+    field_map:
+      f12: {to: scope_id, type: str}
+      f14: {to: scope_name, type: str}
+      f62: {to: net_amount, type: float}
+      f3: {to: change_pct, type: float, ndigits: 2}
+      f2: {to: price, type: float, ndigits: 2}
+      f6: {to: amount, type: float}
+      f8: {to: turnover_rate, type: float, ndigits: 2}
+      f13: {to: f13_raw}
+      f100: {to: industry, type: str}
+
+  eastmoney_push2_kamt:
+    label: 东财沪深港通资金（南向可用，北向净买入已不可得）
+    enabled: true
+    kind: southbound
+    base: "https://push2.eastmoney.com/api/qt/kamt/get"
+    referer: "https://data.eastmoney.com/hsgt/index.html"
+    params:
+      fields1: "f1,f2,f3,f4"
+      fields2: "f51,f52,f53,f54,f55,f56"
+    # 通道字段语义（data-sources.md §5.3）
+    channels:
+      sh2hk: {channel: hk_sh, name: 港股通(沪), flow_type: southbound}
+      sz2hk: {channel: hk_sz, name: 港股通(深), flow_type: southbound}
+      hk2sh: {channel: sh_connect, name: 沪股通, flow_type: northbound}
+      hk2sz: {channel: sz_connect, name: 深股通, flow_type: northbound}
+    unit_scale: 10000   # 源单位万元 → 元
+    notes: >
+      hk2sh/hk2sz.dayNetAmtIn 实测恒为 0（北向净买入自 2024-08-19 停止披露），
+      南向 sh2hk/sz2hk 有值。北向记录按契约 §4.2 输出 net_amount=null + net_buy_available=false。
+
+  # ========================= 港股 =========================
+  eastmoney_push2_hk:
+    label: 东财港股/全球指数单只行情（secid 通用：116=港股，100/105=美股与指数）
+    enabled: true
+    kind: hk_quote
+    base: "https://push2.eastmoney.com/api/qt/stock/get"
+    referer: "https://quote.eastmoney.com/"
+    params:
+      fields: "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f116,f117,f162,f167,f168,f169,f170,f171,f124"
+    # ⚠ 价格还原必须用 f59（小数位数）动态换算：
+    #   港股 00700: f59=3 → 347600/1000 = 347.600
+    #   恒指/纳指/标普: f59=2 → 2244329/100 = 22443.29
+    #   SOXX（半导体ETF）: f59=3 → 133100/1000 = 133.100
+    # 固定除 100 或除 1000 都会让某一类标的差 10 倍（ops t10 实测踩过这个坑）。
+    price_scale_field: f59
+    field_map:
+      f43: {to: price}
+      f44: {to: high}
+      f45: {to: low}
+      f46: {to: open}
+      f47: {to: volume, type: int}
+      f48: {to: amount, type: float}
+      f57: {to: code, type: str}
+      f58: {to: name, type: str}
+      f59: {to: decimals, type: int}
+      f60: {to: prev_close}
+      f86: {to: quote_ts_epoch}
+      f116: {to: total_mv, type: float}
+      f117: {to: float_mv, type: float}
+      f162: {to: pe_ttm_raw, type: float, scale: 0.01}
+      f167: {to: pb, type: float, scale: 0.01, ndigits: 2}
+      f168: {to: turnover_rate, type: float, scale: 0.01, ndigits: 2}
+      f169: {to: change_amt}
+      f170: {to: change_pct, type: float, scale: 0.01, ndigits: 2}
+      f171: {to: amplitude_pct, type: float, scale: 0.01, ndigits: 2}
+      f124: {to: quote_ts_epoch_fallback}
+    # 港股指数：124.HSTECH 实测可用（100.HSTECH / 124.HSI 均 rc=100，别混）
+    indexes:
+      - {secid: "100.HSI", code: "HSI", name: "恒生指数", market: HK}
+      - {secid: "100.HSCEI", code: "HSCEI", name: "国企指数", market: HK}
+      - {secid: "124.HSTECH", code: "HSTECH", name: "恒生科技指数", market: HK}
+    # 全球指数/汇率（跨市场联动用；ops t10 实测全部 200）
+    global_indexes:
+      - {secid: "100.DJIA", code: "DJIA", name: "道琼斯工业指数", market: US, instrument_type: index}
+      - {secid: "100.NDX", code: "NDX", name: "纳斯达克100", market: US, instrument_type: index}
+      - {secid: "100.SPX", code: "SPX", name: "标普500", market: US, instrument_type: index}
+      - {secid: "100.UDI", code: "UDI", name: "美元指数", market: US, instrument_type: fx}
+      # 费半 100.SOX / 100.PHLX / 100.IXIC / 100.INX 实测均 rc=100 → 用 SOXX ETF 代理，必须打 is_proxy
+      - {secid: "105.SOXX", code: "SOXX", name: "半导体ETF-iShares", market: US, instrument_type: equity, is_proxy: true, proxy_of: "SOX"}
+    notes: >
+      f86 是行情侧时间戳（epoch 秒），比 f124 更准；价格用 f59 动态还原。
+      恒生科技只认 124.HSTECH；拿不到就记 data_gaps 显示「恒科：数据缺失」，禁止用恒指冒充。
+
+  eastmoney_push2_quote_index:
+    label: 东财国内指数（上证/深证/创业板，用于 A 股专区背景位）
+    enabled: true
+    kind: quote_index
+    base: "https://push2.eastmoney.com/api/qt/stock/get"
+    referer: "https://quote.eastmoney.com/"
+    params:
+      fields: "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170,f171"
+    price_scale_field: f59
+    field_map:
+      f43: {to: price}
+      f44: {to: high}
+      f45: {to: low}
+      f46: {to: open}
+      f47: {to: volume, type: int}
+      f48: {to: amount, type: float}
+      f57: {to: code, type: str}
+      f58: {to: name, type: str}
+      f59: {to: decimals, type: int}
+      f60: {to: prev_close}
+      f86: {to: quote_ts_epoch}
+      f169: {to: change_amt}
+      f170: {to: change_pct, type: float, scale: 0.01, ndigits: 2}
+      f171: {to: amplitude_pct, type: float, scale: 0.01, ndigits: 2}
+    indexes:
+      - {secid: "1.000001", code: "000001.SH", name: "上证指数", market: INDEX_CN}
+      - {secid: "0.399001", code: "399001.SZ", name: "深证成指", market: INDEX_CN}
+      - {secid: "0.399006", code: "399006.SZ", name: "创业板指", market: INDEX_CN}
+    notes: "国内指数用 INDEX_CN（config.markets.known 里已登记），instrument_type=index，估值/市值字段必须 null"
+
+  eastmoney_push2_hk_clist:
+    label: 东财港股批量行情（热门榜）
+    enabled: true
+    kind: hk_quote_batch
+    base: "https://push2.eastmoney.com/api/qt/clist/get"
+    referer: "https://quote.eastmoney.com/center/gridlist.html#hk_stocks"
+    params:
+      pn: 1
+      pz: 100
+      po: 1
+      np: 1
+      fltt: 2
+      invt: 2
+      fid: f3
+      fs: "m:128+t:3,m:128+t:4,m:128+t:1,m:128+t:2"
+      fields: "f2,f3,f5,f6,f8,f12,f13,f14,f15,f16,f17,f18,f20,f21,f124"
+    page_params: {page: pn, size: pz, sort: fid}
+    page_size_max: 100
+    field_map:
+      f2: {to: price, type: float, ndigits: 3}
+      f3: {to: change_pct, type: float, ndigits: 2}
+      f5: {to: volume, type: int}
+      f6: {to: amount, type: float}
+      f8: {to: turnover_rate, type: float, ndigits: 2}
+      f12: {to: code, type: str}
+      f13: {to: market_raw}
+      f14: {to: name, type: str}
+      f15: {to: high, type: float, ndigits: 3}
+      f16: {to: low, type: float, ndigits: 3}
+      f17: {to: open, type: float, ndigits: 3}
+      f18: {to: prev_close, type: float, ndigits: 3}
+      f20: {to: total_mv, type: float}
+      f21: {to: float_mv, type: float}
+      f124: {to: quote_ts_epoch}
+    notes: "实测 total=4755，与返回条数一致；fs 串可用（data-sources.md §6.1 待验证项已关闭）"
+
+  tencent_hk:
+    label: 腾讯港股行情（备源，同时用于价格对账）
+    enabled: true
+    kind: hk_quote_backup
+    base: "https://qt.gtimg.cn/q="
+    referer: "https://finance.qq.com/"
+    encoding: gb18030
+    timeout: {connect: 5, read: 10}
+    # 腾讯是 '~' 分隔且字段位随标的类型漂移，用时间串定位锚点更稳
+    time_pattern: '^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}$'
+    anchors: {price: 3, prev_close: 4, open: 5, name: 1, code: 2}
+    offsets_from_time: {change_amt: 1, change_pct: 2, high: 3, low: 4, amount: 6}
+    notes: "已是小数，无需换算；实测时间串在 index 31（与文档记的 30 有偏移），故用正则定位"
+
+  tencent_a_share:
+    label: 腾讯 A 股行情（按代码取，量比/换手/市值齐全，用于 ulist 的备源与涨停池量比补齐）
+    enabled: true
+    kind: quote_batch
+    base: "https://qt.gtimg.cn/q="
+    referer: "https://finance.qq.com/"
+    encoding: gb18030
+    timeout: {connect: 5, read: 12}
+    max_codes_per_call: 60
+    # 位置映射（0 起，t3 实测核对过 000521/600036，量比 4.35 与 push2 f10 完全一致）
+    positions:
+      name: 1
+      code: 2
+      price: 3
+      prev_close: 4
+      open: 5
+      volume_lots: 6            # 手
+      change_amt: 31
+      change_pct: 32
+      high: 33
+      low: 34
+      amount_wan: 37            # 万元
+      turnover_rate: 38         # %
+      pe_ttm: 39
+      amplitude_pct: 43         # %
+      float_mv_yi: 44           # 亿元
+      total_mv_yi: 45           # 亿元
+      pb: 46
+      limit_up_price: 47
+      limit_down_price: 48
+      vol_ratio: 49             # 量比
+      time: 30                  # YYYYMMDDHHMMSS
+    unit_scale: {amount_wan: 10000, float_mv_yi: 100000000, total_mv_yi: 100000000}
+    notes: >
+      push2 的 ulist 挂了时的备源。实测 000521 量比 4.35 / 换手 35.15 / 涨停价 6.68 与 push2 完全一致，
+      可作为「涨停池 vol_ratio 补齐」的降级路径。仅支持按代码取，不支持全市场。
+
+  sina_fx_hkdcny:
+    label: 新浪港元兑人民币
+    enabled: true
+    kind: fx
+    base: "https://hq.sinajs.cn/list=fx_shkdcny"
+    referer: "https://finance.sina.com.cn/"
+    encoding: gb18030
+    positions: {time: 0, price: 1, prev_close: 3, open: 5, high: 6, low: 7, name: 9}
+    notes: "hq_str_fx_shkdcny 实测可用；东财 secid=133.HKDCNY 返回 rc=100（已 disable）"
+
+  # ========================= 分时序列（t19）=========================
+  # 实测：一次拿满 48 点（正好一个交易日 5min）；scale=240 即日 K（datalen=250 实测 250 根）。
+  # 港股不走本接口（返回 __ERROR），港股与 A 股指数以外的标的走 tencent_minute。
+  sina_kline_5min:
+    label: 新浪 5min K 线（A股/指数，主源）
+    enabled: true
+    kind: series
+    base: "https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData"
+    referer: "https://finance.sina.com.cn/"
+    encoding: utf-8
+    timeout: {connect: 6, read: 20}
+    params: {scale: 5, datalen: 48}
+    adjust: none            # 5min 不复权：48 根窗口内不含除权影响
+    field_map:
+      day: {to: ts, type: datetime}
+      open: {to: open, type: float}
+      high: {to: high, type: float}
+      low: {to: low, type: float}
+      close: {to: price, type: float}
+      volume: {to: volume, type: int}
+      amount: {to: amount, type: float}
+    notes: "返回 list[{day,open,high,low,close,volume,amount,ma_*}]；港股 symbol 会返回 __ERROR"
+
+  sina_kline_daily:
+    label: 新浪日 K（复权基线，--backfill 用）
+    enabled: true
+    kind: series_daily
+    base: "https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData"
+    referer: "https://finance.sina.com.cn/"
+    encoding: utf-8
+    timeout: {connect: 6, read: 25}
+    params: {scale: 240, ma: "no", datalen: 250}
+    adjust: none
+    field_map:
+      day: {to: ts, type: date}
+      open: {to: open, type: float}
+      high: {to: high, type: float}
+      low: {to: low, type: float}
+      close: {to: close, type: float}
+      volume: {to: volume, type: int}
+    notes: "scale=240 即日线，datalen=250 实测返回 250 根（2025-11-28 → 2026-12-09）；不复权"
+
+  tencent_minute:
+    label: 腾讯当日分时 1min（港股与 A 股备源）
+    enabled: true
+    kind: series
+    base: "https://web.ifzq.gtimg.cn/appstock/app/minute/query"
+    referer: "https://gu.qq.com/"
+    encoding: utf-8
+    timeout: {connect: 6, read: 20}
+    params: {_var: min_data}
+    adjust: none
+    notes: >
+      返回 `min_data={...}`（非标准 JSON，需从第一个 { 解析）；
+      data.<code>.data.data 是文本行 "HHMM 价格 成交量(手) 成交额(元)"，1min 全量（240 点）。
+      港股 hkHSI / hk00700 均可用（新浪港股接口不可用）。5min 需自行聚合，见 series.resample_points。
+      mkline（web.ifzq → web3.ifzq）实测连接被重置，不可用，故不配为源。
+
+  # ========================= 快讯 / 新闻 =========================
+  cls_roll:
+    label: 财联社电报（v1/roll/get_roll_list）
+    enabled: true
+    kind: news
+    base: "https://www.cls.cn/v1/roll/get_roll_list"
+    referer: "https://www.cls.cn/telegraph"
+    encoding: utf-8
+    sign:
+      enabled: true
+      # sign = md5(sha1(按 key 字典序拼接的 query string))
+      algorithm: "md5(sha1(sorted_query))"
+      params_order: sorted
+    params:
+      app: "CailianpressWeb"
+      category: ""
+      os: "web"
+      rn: 30
+      sv: "7.7.5"
+    list_path: ["data", "roll_data"]
+    field_map:
+      id: {to: news_id, type: str}
+      title: {to: title, type: str}
+      brief: {to: summary, type: str}
+      content: {to: content, type: str}
+      ctime: {to: publish_epoch}
+      shareurl: {to: url, type: str}
+      level: {to: importance, type: str}
+      category: {to: category, type: str}
+    notes: >
+      data-sources.md 里的 /nodeapi/telegraphList 实测 404，t3 改用 /v1/roll/get_roll_list + sign，
+      实测 200 且有数据。ctime 是 epoch 秒。
+
+  eastmoney_news:
+    label: 东财快讯（newsapi getlist）
+    enabled: true
+    kind: news
+    base: "https://newsapi.eastmoney.com/kuaixun/v1/getlist_102_ajaxResult_50_1_.html"
+    referer: "https://finance.eastmoney.com/"
+    encoding: utf-8
+    list_path: ["LivesList"]
+    body_is_var_js: true
+    field_map:
+      id: {to: news_id, type: str}
+      title: {to: title, type: str}
+      simtitle: {to: title_sim, type: str}
+      digest: {to: summary, type: str}
+      showtime: {to: publish_time_raw, type: str}
+      url_w: {to: url, type: str}
+      column: {to: column, type: str}
+    notes: "返回体是 `var ajaxResult={...}`，必须先剥外壳再 json.loads；getlist_102/103/104 均可用"
+
+  sina_zhibo724:
+    label: 新浪财经 7×24 快讯
+    enabled: true
+    kind: news
+    base: "https://zhibo.sina.com.cn/api/zhibo/feed"
+    referer: "https://finance.sina.com.cn/7x24/"
+    encoding: utf-8
+    params:
+      page: 1
+      page_size: 30
+      zhibo_id: 152
+      tag_id: 0
+    list_path: ["result", "data", "feed", "list"]
+    field_map:
+      id: {to: news_id, type: str}
+      rich_text: {to: content, type: str}
+      create_time: {to: publish_time_raw, type: str}
+      docurl: {to: url, type: str}
+      ext: {to: ext_raw, type: str}
+    notes: "rich_text 含 HTML 片段需清洗；tag[].name 是分类，ext 里 stocks 是关联个股"
+
+  # ========================= 事件（特朗普 / AI） =========================
+  whitehouse_pres_rss:
+    label: 白宫总统行动 RSS（官方信源）
+    enabled: true
+    kind: event_web
+    base: "https://www.whitehouse.gov/presidential-actions/feed/"
+    referer: "https://www.whitehouse.gov/"
+    encoding: utf-8
+    timeout: {connect: 6, read: 20}
+    parser: rss
+    source_type: official
+    credibility_score: 20
+    notes: "实测 200（491KB）；/briefing-room/feed/ 返回 404，已改用 presidential-actions/feed/"
+
+  google_news_rss:
+    label: Google News RSS 关键词聚合
+    enabled: true
+    kind: event_web
+    base: "https://news.google.com/rss/search"
+    referer: "https://news.google.com/"
+    encoding: utf-8
+    timeout: {connect: 6, read: 20}
+    parser: rss
+    source_type: media
+    credibility_score: 14
+    params:
+      q: "{query}"
+      hl: "en-US"
+      gl: "US"
+      ceid: "US:en"
+    notes: "路透/AP 公开 RSS 多已关闭，用 Google News 按关键词聚合兜底"
+
+  gdelt_doc_api:
+    label: GDELT 全球事件库
+    enabled: false
+    kind: event_web
+    base: "https://api.gdeltproject.org/api/v2/doc/doc"
+    encoding: utf-8
+    timeout: {connect: 8, read: 40}
+    parser: gdelt
+    source_type: media
+    credibility_score: 12
+    params:
+      query: "{query}"
+      mode: "ArtList"
+      format: "json"
+      maxrecords: 20
+      timespan: "1d"
+    disabled_reason: >
+      t3 实测：单次请求 10/10 次 ReadTimeout（5s/8s/40s 三档超时都失败），
+      且有严格 IP 配额（T1 实测直接 429）。保留解析器（parser: gdelt）但默认关闭，
+      事件链路先用 whitehouse_pres_rss + google_news_rss；待网络可达后再开，
+      开启时必须走 3s→8s→24s 退避且 429 不计熔断。
+
+  # ========================= 已实测关闭的源（留档，禁止带病运行） =========================
+  cls_nodeapi_telegraph:
+    label: 财联社电报（旧路径）
+    enabled: false
+    kind: news
+    base: "https://www.cls.cn/nodeapi/telegraphList"
+    disabled_reason: "t3 实测 404（返回 Next.js 页面）；改用 cls_roll /v1/roll/get_roll_list"
+
+  eastmoney_news_nplistapi:
+    label: 东财快讯 np-listapi
+    enabled: false
+    kind: news
+    base: "https://np-listapi.eastmoney.com/comm/web/getFastNewsList"
+    disabled_reason: "t3 实测需 fastColumn/req_trace 等未文档化参数，返回 code=0 但 data=null；改用 newsapi getlist"
+
+  push2_fx_hkdcny:
+    label: 东财 HKD/CNY 汇率
+    enabled: false
+    kind: fx
+    base: "https://push2.eastmoney.com/api/qt/stock/get"
+    params: {secid: "133.HKDCNY", fields: "f43,f57,f58,f60,f170"}
+    disabled_reason: "t3 实测 rc=100 data=null；改用 sina_fx_hkdcny"
+
+  whitehouse_briefing_rss:
+    label: 白宫简报室 RSS
+    enabled: false
+    kind: event_web
+    base: "https://www.whitehouse.gov/briefing-room/feed/"
+    disabled_reason: "t3 实测 404；改用 whitehouse_pres_rss"
+
+  eastmoney_datacenter_northbound:
+    label: 东财北向十大活跃股
+    enabled: false
+    kind: northbound
+    base: "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    params:
+      reportName: "RPT_MUTUAL_TOP10DEAL"
+      columns: "ALL"
+      source: "WEB"
+      client: "WEB"
+    disabled_reason: >
+      NET_BUY_AMT/BUY_AMT/SELL_AMT 全为 null（交易所 2024-08-19 起停止披露），
+      按契约 §4.2 北向 net_amount 恒 null。仅保留成交额口径，等产品确认是否需要
+      「十大活跃股成交额」这一弱信号后再开。
+
+  eastmoney_datacenter_margin:
+    label: 东财两融报表
+    enabled: false
+    kind: margin
+    base: "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    disabled_reason: >
+      RPT_MARGIN_MARKETSUM / RPT_MARGIN_DAILYSUM 实测均返回「报表配置不存在」。
+      按队长指示不在报表名上耗时间，改人工 CSV 兜底（见 collectors.a_share.margin.csv）。
+
+# ---------------------------------------------------------------------------
+# 逻辑数据种类：主备顺序 / 分页 / stale 阈值
+# ---------------------------------------------------------------------------
+collectors:
+
+  a_share:
+    quote:
+      enabled: true
+      primary: eastmoney_push2_clist
+      # 降级链：东财 clist → 新浪行情中心（全市场，缺量比）→ 新浪按代码批量（需 codes）
+      fallback: [sina_market_center, sina_hq]
+      page_size: 100          # 实测上限 100，>100 返回 502
+      max_pages: 0            # 0 = 拉全市场（5567 条 ≈ 56 页）；健康检查用 --quick 限 2 页
+      stale_sec: {intraday: 5, offhours: 1800}
+      derive: {limit_prices: true, is_limit: true, board: false}
+    limit_up_pool:
+      enabled: true
+      primary: eastmoney_ztpool
+      broken_primary: eastmoney_zbpool
+      quote_join: eastmoney_push2_ulist     # 补 vol_ratio；失败自动退 tencent_a_share
+      page_size: 200
+      stale_sec: 90
+      t0_note: "涨停池盘中实时更新；收盘后为当日最终值"
+    sector_flow:
+      enabled: true
+      primary: eastmoney_push2_sector
+      fallback: [sina_sector_flow]
+      top_n: 100
+      stale_sec: 120
+    stock_flow:
+      enabled: true
+      primary: eastmoney_push2_stockflow
+      # 备源只能部分覆盖（新浪逐只查询）：股票池 = 涨停池 + 龙虎榜
+      fallback: [sina_stock_moneyflow]
+      top_n: 100
+      stale_sec: 120
+      note: "个股主力净额无全市场同等级备源；新浪备源只覆盖涨停池+龙虎榜，记录带 x_coverage"
+    lhb:
+      enabled: true
+      primary: eastmoney_datacenter_lhb
+      seat_buy: eastmoney_datacenter_lhb_buy
+      seat_sell: eastmoney_datacenter_lhb_sell
+      page_size: 500
+      max_pages: 4
+      seat_top_n: 5
+      t0_available_after: "17:00"
+      stale_sec: 86400
+    margin:
+      enabled: false           # 人工 CSV 兜底，MVP 默认关闭（无数据源，禁止造假）
+      csv: data/manual/margin_daily.csv
+      stale_sec: 86400
+
+  hk:
+    hk_quote:
+      enabled: true
+      primary: eastmoney_push2_hk
+      batch: eastmoney_push2_hk_clist
+      fallback: [tencent_hk]
+      hot_codes: ["00700", "09988", "03690", "01810", "02318", "00941", "00005", "00388", "01024", "06618"]
+      hot_list_size: 20
+      fx_source: sina_fx_hkdcny
+      ah_map:
+        "00700": null
+        "00939": "601939"
+        "03968": "600036"
+        "01398": "601398"
+        "00883": "600938"
+        "02628": "601628"
+        "01288": "601288"
+        "00902": "600011"
+        "01088": "601088"
+      stale_sec: 10
+    southbound:
+      enabled: true
+      primary: eastmoney_push2_kamt
+      unit_scale: 10000
+      stale_sec: 300
+
+  news:
+    news:
+      enabled: true
+      sources: [cls_roll, eastmoney_news, sina_zhibo724]
+      per_source_limit: 30
+      dedupe: true
+      sectors_rule: sectors
+      default_zone: mixed
+
+  # 跨市场：全球指数 / 国内指数（实体仍是 quote，靠 instrument_type 区分指数与外汇）
+  cross:
+    index_global:
+      enabled: true
+      primary: eastmoney_push2_hk
+      # 美债 10Y 无免费源，按 ops 裁决输出 null + data_gap（禁止近似值）
+      stale_sec: 60
+    index_cn:
+      enabled: true
+      primary: eastmoney_push2_quote_index
+      stale_sec: 60
+
+  # 分时序列（t19）：新浪 5min 为主，腾讯 1min 为备/港股唯一源
+  series:
+    series:
+      enabled: true
+      primary: sina_kline_5min
+      fallback: [tencent_minute]
+      daily_source: sina_kline_daily
+      scale: 5min
+      datalen: 48
+      max_series: 40          # dashboard 体积 <=3MB 的硬约束
+      stale_sec: 120
+      universe:
+        indexes: [sh000001, sz399001, sz399006, hkHSI, hkHSTECH]
+        picks_first: true
+        limit_up_top: 15
+        stock_flow_top: 8
+        sector_leaders: 10
+
+  events:
+    event_trump:
+      enabled: true
+      zones: [trump]
+      news_kinds: [news]
+      event_types: [tariff, fed_rate, chip_export, sanction, geopolitics, energy, defense, regulation]
+      web_sources: [whitehouse_pres_rss, google_news_rss, gdelt_doc_api]
+      web_queries: ["trump tariff", "trump china trade", "federal reserve rate"]
+      rules: event_mapping
+      sectors_rule: sectors
+    event_ai:
+      enabled: true
+      zones: [ai]
+      news_kinds: [news]
+      event_types: [product, capex, chip_export, regulation, earnings]
+      web_sources: [google_news_rss]
+      web_queries: ["AI chip", "openai", "nvidia earnings"]
+      rules: event_mapping
+      sectors_rule: sectors
+
+# 后续补充源（不进实时链路，需要时再装包）
+supplementary:
+  enable_akshare: false
+  note: "两融/板块成分股/财报若需要更广覆盖，用 akshare 做离线批处理；实时链路保持自研直连"

@@ -1,0 +1,187 @@
+{
+  "trade_date": "2026-12-09",
+  "offline": true,
+  "metrics": {
+    "quote_count": 0,
+    "up_count": 0,
+    "down_count": 0,
+    "flat_count": 0,
+    "limit_down_count": 0,
+    "adv_decl_ratio": null,
+    "amount_total": null,
+    "vol_ratio_median": null,
+    "turnover_median": null,
+    "breadth_score": null,
+    "limit_up_count": null,
+    "broken_count": null,
+    "broken_rate": null,
+    "max_consecutive": null,
+    "total_seal_amount": null,
+    "distribution": {},
+    "sector_count": 0,
+    "sector_top": [],
+    "stock_flow_top": [],
+    "stock_flow_net_sum": null,
+    "south_net_hkd": null,
+    "south_net_hkd_bn": null,
+    "south_semantics": null,
+    "north_available": null,
+    "hsi_change_pct": null,
+    "hstech_change_pct": null,
+    "ah_premium": [],
+    "us_index": {
+      "DJIA": null,
+      "NDX": null,
+      "SPX": null,
+      "UDI": null,
+      "SOXX": null,
+      "SOXX_is_proxy": false
+    },
+    "us10y": null,
+    "cn_index": {},
+    "cn_index_change": {},
+    "lhb_count": 0,
+    "lhb_institution_net_sum": null,
+    "lhb_net_sum": null
+  },
+  "gaps": [
+    {
+      "field": "quote.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "limit_up_pool.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "sector_flow.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "stock_flow.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "lhb.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "hk_quote.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "southbound.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "index_global.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "index_cn.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "news.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "event_trump.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "event_ai.all",
+      "reason": "全部源失败，走降级",
+      "impact": "该块无数据",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "metric.breadth_score",
+      "reason": "涨跌家数或涨停占比不可得",
+      "impact": "赚钱效应刻度留空",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "limit_up_pool.summary.broken_count",
+      "reason": "炸板池不可得",
+      "impact": "炸板率留空，不用 0 冒充",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "fund_flow.main.stock",
+      "reason": "个股主力净额不可得",
+      "impact": "个股资金确认缺失",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "hk_quote.ah_premium_pct",
+      "reason": "A-H 溢价需三源同时点对齐且 A 股价格可得",
+      "impact": "A-H 联动只做方向提示",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "hk_quote.index.HSTECH",
+      "reason": "恒生科技指数不可得",
+      "impact": "港股走势条缺一条",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "quote.US10Y.yield_pct",
+      "reason": "10Y 收益率无可用免费源",
+      "impact": "TRUMP-FED 规则降级为「利率方向不明」",
+      "since": "2026-12-09"
+    }
+  ],
+  "notes": [
+    "context loaded: 12 kinds, gaps=18",
+    "quote: degraded（全部源失败）",
+    "limit_up_pool: degraded（全部源失败）",
+    "sector_flow: degraded（全部源失败）",
+    "stock_flow: degraded（全部源失败）",
+    "lhb: degraded（全部源失败）",
+    "hk_quote: degraded（全部源失败）",
+    "southbound: degraded（全部源失败）",
+    "index_global: degraded（全部源失败）",
+    "index_cn: degraded（全部源失败）",
+    "news: degraded（全部源失败）",
+    "event_trump: degraded（全部源失败）",
+    "event_ai: degraded（全部源失败）"
+  ],
+  "stale_kinds": [
+    "quote",
+    "limit_up_pool",
+    "sector_flow",
+    "stock_flow",
+    "lhb",
+    "hk_quote",
+    "southbound",
+    "index_global",
+    "index_cn",
+    "news",
+    "event_trump",
+    "event_ai"
+  ],
+  "fixture_kinds": []
+}

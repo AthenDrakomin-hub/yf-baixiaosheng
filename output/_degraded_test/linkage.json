@@ -1,0 +1,501 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "linkage",
+  "zone": "money_flow",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043650-money_flow-linkage-01",
+  "data_as_of": "2026-12-10T04:36:50+08:00",
+  "produced_at": "2026-12-10T04:36:50+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine.linkage",
+    "endpoint": "playbook.yaml",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 19,
+  "records": [
+    {
+      "rule_id": "HK-SOUTH-01",
+      "label": "南向资金",
+      "zone": "hk_stock",
+      "direction": "positive",
+      "strength": 100,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "恒生科技",
+      "sector_code": "HSTECH",
+      "horizon": "T+10",
+      "rationale": "南向净买入 +840.0 亿港元，超过单日 80 亿阈值；源字段语义疑为额度使用量，待盘中复测",
+      "trigger_evidence": [
+        "south_net_hkd_bn=840.0"
+      ],
+      "invalidated": [],
+      "source": "market",
+      "event_id": null,
+      "event_type": null,
+      "rank": 1
+    },
+    {
+      "rule_id": "TRUMP-FED-01",
+      "label": "美联储降息/鸽派",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 67,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "半导体",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 宽松"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示"
+      ],
+      "event_id": "evt-20261210-0007",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 2
+    },
+    {
+      "rule_id": "TRUMP-FED-02",
+      "label": "美联储加息/鹰派",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 67,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "半导体",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 加息"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判"
+      ],
+      "event_id": "evt-20261210-0001",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 3
+    },
+    {
+      "rule_id": "TRUMP-ENERGY-01",
+      "label": "能源价格上行",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 61,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "石油石化",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 68 ≥ 50",
+        "命中关键词 原油、油价"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0005",
+      "event_type": "energy",
+      "source": "event",
+      "rank": 4
+    },
+    {
+      "rule_id": "TRUMP-FED-01",
+      "label": "美联储降息/鸽派",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 52,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "软件开发",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 宽松"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示"
+      ],
+      "event_id": "evt-20261210-0007",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 5
+    },
+    {
+      "rule_id": "TRUMP-FED-01",
+      "label": "美联储降息/鸽派",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 52,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "黄金",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 宽松"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示"
+      ],
+      "event_id": "evt-20261210-0007",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 6
+    },
+    {
+      "rule_id": "TRUMP-FED-02",
+      "label": "美联储加息/鹰派",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 52,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "黄金",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 加息"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判"
+      ],
+      "event_id": "evt-20261210-0001",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 7
+    },
+    {
+      "rule_id": "TRUMP-ENERGY-01",
+      "label": "能源价格上行",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 51,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "化工",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 68 ≥ 50",
+        "命中关键词 原油、油价"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0005",
+      "event_type": "energy",
+      "source": "event",
+      "rank": 8
+    },
+    {
+      "rule_id": "AI-MODEL-01",
+      "label": "模型发布 → 应用端",
+      "zone": "ai",
+      "direction": "positive",
+      "strength": 50,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "人工智能",
+      "sector_code": null,
+      "horizon": "T+30",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 66 ≥ 50",
+        "命中关键词 发布"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0002",
+      "event_type": "product",
+      "source": "event",
+      "rank": 9
+    },
+    {
+      "rule_id": "FLOW-04",
+      "label": "两融温度",
+      "zone": "money_flow",
+      "direction": "mixed",
+      "strength": 50,
+      "grade": "grade3",
+      "relation": "direct",
+      "sector_name": "杠杆情绪",
+      "sector_code": null,
+      "horizon": "T+1",
+      "rationale": "两融未接入（东财报表名不存在，需人工 CSV），杠杆温度留空",
+      "trigger_evidence": [
+        "margin_buy_ratio=None"
+      ],
+      "invalidated": [],
+      "source": "market",
+      "event_id": null,
+      "event_type": null,
+      "rank": 10
+    },
+    {
+      "rule_id": "TRUMP-FED-01",
+      "label": "美联储降息/鸽派",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 48,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "生物制品",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 宽松"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示"
+      ],
+      "event_id": "evt-20261210-0007",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 11
+    },
+    {
+      "rule_id": "TRUMP-FED-02",
+      "label": "美联储加息/鹰派",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 48,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "生物制品",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 加息"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判"
+      ],
+      "event_id": "evt-20261210-0001",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 12
+    },
+    {
+      "rule_id": "AI-MODEL-01",
+      "label": "模型发布 → 应用端",
+      "zone": "ai",
+      "direction": "positive",
+      "strength": 46,
+      "grade": "grade2",
+      "relation": "direct",
+      "sector_name": "软件开发",
+      "sector_code": null,
+      "horizon": "T+30",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 66 ≥ 50",
+        "命中关键词 发布"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0002",
+      "event_type": "product",
+      "source": "event",
+      "rank": 13
+    },
+    {
+      "rule_id": "HK-LINK-01",
+      "label": "三市联动",
+      "zone": "hk_stock",
+      "direction": "mixed",
+      "strength": 45,
+      "grade": "grade3",
+      "relation": "indirect",
+      "sector_name": "三市风险偏好",
+      "sector_code": null,
+      "horizon": "T+1",
+      "rationale": "状态 divergent：谨慎，强调结构性机会",
+      "trigger_evidence": [
+        "us_NDX=-1.14",
+        "hstech=-0.73"
+      ],
+      "invalidated": [],
+      "source": "market",
+      "event_id": null,
+      "event_type": null,
+      "rank": 14
+    },
+    {
+      "rule_id": "TRUMP-ENERGY-01",
+      "label": "能源价格上行",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 45,
+      "grade": "grade1",
+      "relation": "indirect",
+      "sector_name": "航运港口",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 68 ≥ 50",
+        "命中关键词 原油、油价"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0005",
+      "event_type": "energy",
+      "source": "event",
+      "rank": 15
+    },
+    {
+      "rule_id": "AI-MODEL-01",
+      "label": "模型发布 → 应用端",
+      "zone": "ai",
+      "direction": "positive",
+      "strength": 42,
+      "grade": "grade1",
+      "relation": "indirect",
+      "sector_name": "光模块",
+      "sector_code": null,
+      "horizon": "T+30",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 66 ≥ 50",
+        "命中关键词 发布"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0002",
+      "event_type": "product",
+      "source": "event",
+      "rank": 16
+    },
+    {
+      "rule_id": "TRUMP-ENERGY-01",
+      "label": "能源价格上行",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 41,
+      "grade": "grade1",
+      "relation": "direct",
+      "sector_name": "航空机场",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 68 ≥ 50",
+        "命中关键词 原油、油价"
+      ],
+      "invalidated": [],
+      "event_id": "evt-20261210-0005",
+      "event_type": "energy",
+      "source": "event",
+      "rank": 17
+    },
+    {
+      "rule_id": "TRUMP-FED-01",
+      "label": "美联储降息/鸽派",
+      "zone": "trump",
+      "direction": "negative",
+      "strength": 10,
+      "grade": "grade2",
+      "relation": "indirect",
+      "sector_name": "银行",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 宽松"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示"
+      ],
+      "event_id": "evt-20261210-0007",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 18
+    },
+    {
+      "rule_id": "TRUMP-FED-02",
+      "label": "美联储加息/鹰派",
+      "zone": "trump",
+      "direction": "positive",
+      "strength": 10,
+      "grade": "grade2",
+      "relation": "indirect",
+      "sector_name": "银行",
+      "sector_code": null,
+      "horizon": "T+3",
+      "rationale": "",
+      "trigger_evidence": [
+        "强度 74 ≥ 55",
+        "命中关键词 加息"
+      ],
+      "invalidated": [
+        "10Y 收益率缺失，利率方向不可判"
+      ],
+      "event_id": "evt-20261210-0001",
+      "event_type": "fed_rate",
+      "source": "event",
+      "rank": 19
+    }
+  ],
+  "x_summary": {
+    "signals": 19,
+    "rules_hit": 7,
+    "rules_total": 21,
+    "unhit_rules": [
+      "AI-CAPEX-01",
+      "AI-CHIP-02",
+      "FLOW-01",
+      "FLOW-02",
+      "FLOW-03",
+      "HK-AH-01",
+      "HK-NORTH-01",
+      "TRUMP-BIO-01",
+      "TRUMP-CHIP-01",
+      "TRUMP-DEF-01",
+      "TRUMP-FX-01",
+      "TRUMP-GEO-01",
+      "TRUMP-TARIFF-01",
+      "TRUMP-TARIFF-02"
+    ],
+    "link_state": "divergent",
+    "rules_version": 1
+  },
+  "x_copy": {
+    "subtitle": "联动信号 19 条（正 11 / 负 6），三市状态 divergent",
+    "conclusion": "跨市场：divergent；最强信号 HK-SOUTH-01，指向 恒生科技。",
+    "key_points": [
+      "HK-SOUTH-01：恒生科技 positive 强度 100",
+      "TRUMP-FED-01：半导体 positive 强度 67",
+      "TRUMP-FED-02：半导体 negative 强度 67",
+      "TRUMP-ENERGY-01：石油石化 positive 强度 61"
+    ]
+  },
+  "x_market": {
+    "us_index": {
+      "DJIA": -0.96,
+      "NDX": -1.14,
+      "SPX": -1.14,
+      "UDI": 0.03,
+      "SOXX": 0.01,
+      "SOXX_is_proxy": true
+    },
+    "us10y": null,
+    "hstech": -0.73,
+    "south_net_hkd_bn": 840.0,
+    "ah_premium": []
+  }
+}

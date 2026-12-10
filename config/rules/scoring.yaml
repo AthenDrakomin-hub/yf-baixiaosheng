@@ -1,0 +1,121 @@
+# 60 量比涨停选股打分（scanner.py 的唯一阈值来源）
+# ---------------------------------------------------------------------------
+# 所有阈值/权重/分段点都在这里，Python 侧不写死任何数字。
+# 计分方式：每个分量把原始指标经 points 折线插值成 0—100，再乘 weights 求和（权重自动归一化）。
+# points 写法：[[x1,y1],[x2,y2],...]，x 升序；超出两端取端点值（不外推）。
+#
+# 调参指南见 docs/engine-rules.md §2。改这里的 weight 会直接影响综合分排序，
+# 改 points 影响单个分量的形状——两者都要回测后才动（docs/backtest-spec.md 的过拟合防线）。
+# ---------------------------------------------------------------------------
+
+version: 1
+name: 60量比涨停选股打分
+method: weighted_sum
+score_max: 100
+
+weights:
+  vol_ratio: 22          # 量比：60 量比策略的核心
+  seal_ratio: 18         # 封单额/流通市值：封板强度
+  consecutive: 14        # 连板高度：接力位置
+  sector_heat: 14        # 板块热度：是否在主线
+  turnover_rate: 12      # 换手率：筹码交换
+  lhb_quality: 10        # 龙虎榜席位质量：昨日资金性质
+  seal_time: 6           # 首次封板时间：资金坚决度
+  change_pct: 4          # 涨幅：涨停池内差异极小，权重压低
+
+components:
+  vol_ratio:
+    label: 量比
+    metric: vol_ratio
+    points: [[1.0, 0], [2.0, 35], [3.0, 60], [5.0, 85], [8.0, 100]]
+  seal_ratio:
+    label: 封单强度
+    metric: seal_ratio            # 单位 %（seal_amount / float_mv * 100）
+    points: [[0.0, 0], [0.3, 30], [0.8, 60], [2.0, 85], [4.0, 100]]
+  consecutive:
+    label: 连板高度
+    metric: consecutive_days
+    points: [[1, 60], [2, 80], [3, 95], [4, 70], [5, 45], [6, 25], [8, 10]]
+    note: 连板不是越高越好：3 板是「主升」，4 板以上开始进入高位博弈
+  sector_heat:
+    label: 板块热度
+    metric: sector_score          # 由 sector_flow 的主力净额排名 + 板块内涨停家数合成
+    points: [[0, 0], [30, 30], [55, 60], [75, 85], [90, 100]]
+  turnover_rate:
+    label: 换手率
+    metric: turnover_rate
+    points: [[0.0, 40], [2.0, 55], [5.0, 75], [12.0, 90], [20.0, 70], [30.0, 30], [40.0, 10]]
+    note: 5%—15% 是健康区间；>20% 巨量换手要警惕出货
+  lhb_quality:
+    label: 席位质量
+    metric: lhb_seat_score
+    points: [[-100, 0], [0, 50], [50, 70], [100, 85], [200, 100]]
+    note: 0 分 = 昨日不在龙虎榜或机构净额为 0；正值由机构净额/净买额比与游资抱团度合成
+  seal_time:
+    label: 封板时间
+    metric: seal_minutes         # 首次封板距 09:30 的分钟数
+    points: [[0, 100], [15, 92], [60, 80], [120, 60], [240, 35], [330, 15]]
+    note: 越早封板越坚决；一字板 0 分钟给满分
+  change_pct:
+    label: 涨幅
+    metric: change_pct
+    points: [[0, 0], [5, 40], [9.5, 90], [10.1, 100], [20.1, 100]]
+
+# 派生指标（scanner 用的中间量，公式同样外置）
+derived:
+  sector_score:
+    rank_points: [[1, 100], [5, 94], [10, 88], [30, 70], [60, 52], [100, 36], [200, 25], [500, 15]]
+    limit_up_count_points: [[0, 15], [1, 35], [2, 58], [3, 75], [5, 90], [8, 100]]
+    max_consecutive_points: [[0, 20], [1, 45], [2, 70], [3, 88], [5, 100]]
+    weights: {rank: 0.45, limit_up_count: 0.35, max_consecutive: 0.2}
+  lhb_seat_score:
+    institution_net_points: [[-500000000, 0], [-50000000, 28], [0, 50], [50000000, 70], [300000000, 90], [800000000, 100]]
+    seat_agreement_points: [[0, 40], [2, 58], [3, 74], [4, 88], [5, 100]]
+    net_buy_points: [[-200000000, 0], [0, 45], [50000000, 62], [200000000, 82], [600000000, 100]]
+    weights: {institution_net: 0.5, seat_agreement: 0.25, net_buy: 0.25}
+  seal_minutes:
+    session_open: "09:30"
+    note: 一字板（首封 09:25）按 0 分钟处理
+
+# 硬性排除（不参与打分，直接踢出候选并记录原因）
+exclude:
+  vol_ratio_lt: 1.0            # 量比不足 1，说明没有增量资金
+  broken_count_gte: 3          # 反复炸板，接力资金弱
+  turnover_gt: 30.0            # 换手过高
+  consecutive_gte: 6           # 6 板以上只提示不推荐
+  seal_ratio_lt: 0.05          # 封单薄（<0.05%）视为无效封板
+  price_lt: 1.5                # 低价股噪声大
+
+# 风险标签（写进 picks[].risk_tags）
+risk_tags:
+  high_board:
+    when: {consecutive_days_gte: 4}
+    text: 高位连板
+    blocks_in_states: [defense]     # 防守档禁止出现
+  huge_turnover:
+    when: {turnover_rate_gte: 20}
+    text: 巨量换手
+  thin_float:
+    when: {float_mv_lt: 3000000000}  # 30 亿
+    text: 流通盘偏小
+  weak_seal:
+    when: {seal_ratio_lt: 0.3}
+    text: 封单偏薄
+  one_word:
+    when: {seal_minutes_le: 2}
+    text: 一字板难接力
+
+# 输出
+output:
+  top_n: 10
+  min_score: 50
+  horizon_default: T+3
+  entry_zone:
+    mode: atr_band                 # 以当日收盘价为锚的上下带
+    low_pct: -3.0
+    high_pct: +2.5
+    note: 涨停股次日通常高开，买入区间给「小幅回踩到下沿」到「不追高于上沿」
+  invalid_conditions:
+    - {when: {board_limit_up_count_lt: 2}, text: 所属板块当日涨停家数少于 2 家，主线不成立}
+    - {when: {open_gap_pct_gt: 7}, text: 次日高开超过 7% 则放弃}
+    - {when: {price_lt_entry_low}, text: 跌破买入区间下沿}

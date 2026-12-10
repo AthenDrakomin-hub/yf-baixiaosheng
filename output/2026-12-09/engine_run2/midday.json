@@ -1,0 +1,427 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "report",
+  "zone": "a_share",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043817-a_share-report-01",
+  "data_as_of": "2026-12-10T04:17:23+08:00",
+  "produced_at": "2026-12-10T04:38:17+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine",
+    "endpoint": "",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 1,
+  "records": [
+    {
+      "report_id": "a_share-midday-20261209",
+      "report_type": "midday",
+      "version": 1,
+      "title": "午盘｜涨停 53 家，炸板率 28%",
+      "subtitle": "上午封板 36 家，炸板率 28.4%，最高 5 板",
+      "conclusion": "上午涨停 36 家（全池 53 家），资金主线在计算机应用服务业；下午看炸板率能否回落。",
+      "key_points": [
+        "上午封板 36 家，占全池 68%",
+        "炸板率 28.4%，最高连板 5",
+        "板块资金：计算机应用服务业",
+        "量能 14309 亿（日内对比需分时数据，当前未接入）",
+        "连板分布：首板 38 / 二板 10 / 三板 3 / 四板以上 2"
+      ],
+      "headline": [
+        {
+          "rank": 1,
+          "text": "计算机应用服务业 主力净流入 +66.3 亿，涨停 None 家",
+          "impact": "positive",
+          "sectors": [
+            "计算机应用服务业"
+          ]
+        },
+        {
+          "rank": 2,
+          "text": "电子 主力净流入 +54.1 亿，涨停 None 家",
+          "impact": "positive",
+          "sectors": [
+            "电子"
+          ]
+        },
+        {
+          "rank": 3,
+          "text": "证券、期货业 主力净流入 +33.9 亿，涨停 None 家",
+          "impact": "positive",
+          "sectors": [
+            "证券、期货业"
+          ]
+        },
+        {
+          "rank": 4,
+          "text": "医药、生物制品 主力净流入 +33.6 亿，涨停 None 家",
+          "impact": "positive",
+          "sectors": [
+            "医药、生物制品"
+          ]
+        }
+      ],
+      "sectors": [
+        {
+          "rank": 1,
+          "name": "计算机应用服务业",
+          "code": "hangye_ZG87",
+          "score": 100.0,
+          "drivers": [
+            "主力净额排名第 1"
+          ],
+          "evidence": [
+            "主力净额 +66.3 亿（排名 1）"
+          ],
+          "x_flow_confirmed": false,
+          "x_flow_label": "资金关注但缺接力",
+          "x_net_amount": 6630547748.16,
+          "x_limit_up_count": null,
+          "x_max_consecutive": null,
+          "x_events": []
+        },
+        {
+          "rank": 2,
+          "name": "电子",
+          "code": "hangye_ZC5",
+          "score": 98.5,
+          "drivers": [
+            "主力净额排名第 2"
+          ],
+          "evidence": [
+            "主力净额 +54.1 亿（排名 2）"
+          ],
+          "x_flow_confirmed": false,
+          "x_flow_label": "资金关注但缺接力",
+          "x_net_amount": 5406050345.972,
+          "x_limit_up_count": null,
+          "x_max_consecutive": null,
+          "x_events": []
+        }
+      ],
+      "picks": [],
+      "risks": [
+        {
+          "level": "medium",
+          "type": "structure",
+          "text": "上午炸板率 28.4%，下午若继续抬升说明接力资金撤退"
+        },
+        {
+          "level": "high",
+          "type": "policy",
+          "text": "10Y 美债收益率缺失（数据源不可得），美联储路径无法定量判断，涉利率的板块结论只作方向提示"
+        },
+        {
+          "level": "high",
+          "type": "structure",
+          "text": "炸板率 28.4% 偏高，接力资金不稳，追高易被闷杀"
+        },
+        {
+          "level": "medium",
+          "type": "structure",
+          "text": "最高板 5 板，高位股一旦断板容易带动情绪退潮"
+        }
+      ],
+      "money_signal": {
+        "temperature": 61.97,
+        "state": "balanced",
+        "components": {
+          "main_net_5d": null,
+          "margin_ratio": null,
+          "southbound": null,
+          "limit_up_structure": 61.97
+        },
+        "x_percentile_source": "cross_section_proxy",
+        "x_state_label": "均衡",
+        "x_detail": {
+          "main": {
+            "net_sum": 69519118521.3,
+            "amount_total": 1430890023540.0,
+            "sectors": 100,
+            "caliber": "sector_top_n_sum",
+            "ratio": 0.048585,
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "margin": {
+            "margin_buy_ratio": null,
+            "percentile": null,
+            "source": null
+          },
+          "south": {
+            "south_net_hkd_bn": 840.0,
+            "x_semantics": "quota_usage_suspected",
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "limit": {
+            "parts": {
+              "max_consecutive": 85.0,
+              "broken_rate": 42.916,
+              "limit_up_count": 58.0
+            },
+            "raw": {
+              "max_consecutive": 5,
+              "broken_rate": 28.38,
+              "limit_up_count": 53
+            },
+            "percentile": null,
+            "source": "cross_section_proxy"
+          }
+        },
+        "x_weights": {
+          "limit": 1.0
+        }
+      },
+      "watchlist": [
+        {
+          "time": "2026-12-09T13:30:00+08:00",
+          "item": "涨停家数是否重回上午高点",
+          "why": "下午补板是情绪二次确认"
+        },
+        {
+          "time": "2026-12-09T14:30:00+08:00",
+          "item": "尾盘炸板与封单变化",
+          "why": "决定次日溢价与是否留仓"
+        }
+      ],
+      "data_gaps": [
+        {
+          "field": "fund_flow.northbound.net_amount",
+          "reason": "北向净买入自 2024-08-19 起停止披露",
+          "impact": "北向只能做活跃度提示，不参与温度",
+          "since": "2024-08-19"
+        },
+        {
+          "field": "hk_quote.ah_premium_pct",
+          "reason": "A-H 溢价需三源同时点对齐且 A 股价格可得",
+          "impact": "A-H 联动只做方向提示",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "quote.US10Y.yield_pct",
+          "reason": "10Y 收益率无可用免费源（sina globalbd 返回空串、东财 datacenter 报表名不可用、东财 secid 100.US10Y/US10Y/UST10Y/TNX 均 rc=100）",
+          "impact": "TRUMP-FED 规则降级为「利率方向不明」",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "metric.amount_vs_prev",
+          "reason": "日内量能对比需分时或昨日成交额，当前未接入",
+          "impact": "量能结论只给绝对额，不做同比",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "limit_up_pool.prior_day",
+          "reason": "梯队变化需昨日涨停池，多日历史未落盘",
+          "impact": "梯队只给当日分布",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "全市场主力净额 5 日累计需 fflow 全量接口或 250 日历史；板块 Top-N 合计正偏，不能当全市场净额",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "两融未接入或当日无数据（T+1 口径）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "南向源字段语义存疑（dayNetAmtIn 收盘后等于额度阈值，疑为额度使用量）→ 不进温度，仅作背景",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.main 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.margin 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.south 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "温度分位：历史样本不足（需 ≥20 交易日，目标 250 日），当前用横截面代理",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        }
+      ],
+      "source_refs": [
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041725-a_share-quote-01",
+          "data_as_of": "2026-12-10T04:17:23+08:00",
+          "x_kind": "quote",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "limit_up_pool",
+          "batch_id": "20261210-041734-a_share-limit_up_pool-01",
+          "data_as_of": "2026-12-09T15:05:00+08:00",
+          "x_kind": "limit_up_pool",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-041739-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:17:39+08:00",
+          "x_kind": "sector_flow",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-042742-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:27:42+08:00",
+          "x_kind": "stock_flow",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "lhb",
+          "batch_id": "20261210-041750-a_share-lhb-01",
+          "data_as_of": "2026-12-09T18:00:00+08:00",
+          "x_kind": "lhb",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "hk_quote",
+          "batch_id": "20261210-041809-hk_stock-hk_quote-01",
+          "data_as_of": "2026-12-09T16:09:00+08:00",
+          "x_kind": "hk_quote",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-041810-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-09T16:00:00+08:00",
+          "x_kind": "southbound",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041816-trump-quote-01",
+          "data_as_of": "2026-12-09T16:00:00-05:00",
+          "x_kind": "index_global",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-041819-a_share-quote-01",
+          "data_as_of": "2026-12-09T16:11:58+08:00",
+          "x_kind": "index_cn",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "news_stream",
+          "batch_id": "20261210-041827-mixed-news_stream-01",
+          "data_as_of": "2026-12-10T04:17:06+08:00",
+          "x_kind": "news",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-041850-trump-event-01",
+          "data_as_of": "2026-12-10T04:16:17+08:00",
+          "x_kind": "event_trump",
+          "x_origin": "fixture"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-041905-ai-event-01",
+          "data_as_of": "2026-12-10T04:16:17+08:00",
+          "x_kind": "event_ai",
+          "x_origin": "fixture"
+        }
+      ],
+      "published_at": "2026-12-10T04:38:17+08:00",
+      "disclaimer": "",
+      "rendered": {},
+      "x_fix_actions": [],
+      "x_validation": {
+        "ok": true,
+        "checks": [],
+        "errors": 0
+      },
+      "x_rotation": {
+        "net_inflow_top": [
+          {
+            "name": "计算机应用服务业",
+            "code": "hangye_ZG87",
+            "net_yi": 66.31,
+            "limit_up_count": null
+          },
+          {
+            "name": "电子",
+            "code": "hangye_ZC5",
+            "net_yi": 54.06,
+            "limit_up_count": null
+          },
+          {
+            "name": "证券、期货业",
+            "code": "hangye_ZI21",
+            "net_yi": 33.91,
+            "limit_up_count": null
+          },
+          {
+            "name": "医药、生物制品",
+            "code": "hangye_ZC8",
+            "net_yi": 33.61,
+            "limit_up_count": null
+          },
+          {
+            "name": "软件和信息技术服",
+            "code": "hangye_ZI65",
+            "net_yi": 30.7,
+            "limit_up_count": null
+          }
+        ],
+        "limit_up_concentration": [
+          {
+            "industry": "汽车零部",
+            "count": 4,
+            "max_consecutive": 3
+          },
+          {
+            "industry": "计算机设",
+            "count": 3,
+            "max_consecutive": 5
+          },
+          {
+            "industry": "IT服务Ⅱ",
+            "count": 3,
+            "max_consecutive": 1
+          },
+          {
+            "industry": "自动化设",
+            "count": 3,
+            "max_consecutive": 1
+          },
+          {
+            "industry": "酒店餐饮",
+            "count": 2,
+            "max_consecutive": 3
+          }
+        ]
+      },
+      "x_am_sealed": 36,
+      "x_amount_total": 1430890023540.0,
+      "x_amount_text": "14309 亿",
+      "x_link_state": "divergent",
+      "x_state_spec": {
+        "temperature_gte": 40,
+        "temperature_lt": 70,
+        "picks_max": 3
+      }
+    }
+  ],
+  "x_engine": "midday",
+  "x_offline": true
+}

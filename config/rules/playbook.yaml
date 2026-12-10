@@ -1,0 +1,438 @@
+# 跨市场联动规则（linkage.py 的唯一阈值来源）
+# ---------------------------------------------------------------------------
+# 全部来自 docs/cross-market-playbook.md §1—§4 的 21 条规则，按可执行形式落地：
+#   trigger    触发条件（数值阈值/关键词/事件类型）
+#   mapping    板块映射（key 指向 config/rules/sectors.yaml 的 vocabulary key）
+#   window     观察窗口
+#   verify     验证指标 key（必须存在于指标字典）
+#   invalid    失效条件（命中则降级为「仅提示」）
+#   consumes   引擎侧的消费点（哪些 stage 用到它）
+#
+# 改阈值 = 改这里。Python 侧只做比较与插值。
+# ---------------------------------------------------------------------------
+
+version: 1
+source: "docs/cross-market-playbook.md v1.0"
+
+# 通用强度分级（§3.5 传导强度 -> sectors[].score 的加成）
+transmission_grade:
+  grade1: {label: 一级·直接受益可验证, score: 100, picks_allowed: true}
+  grade2: {label: 二级·间接受益可推演, score: 70, picks_allowed: true}
+  grade3: {label: 三级·主题映射仅情绪, score: 40, picks_allowed: false}
+
+# 三市联动状态（HK-LINK-01）
+link_states:
+  risk_on:
+    when: {us_index_pct_gte: 0.3, hk_tech_pct_gte: 0.3, a_growth_pct_gte: 0.3}
+    tone: 积极，主线可加仓（信息层面）
+    picks_max: 5
+  risk_off:
+    when: {us_index_pct_lte: -0.3, hk_tech_pct_lte: -0.3, a_growth_pct_lte: -0.3}
+    tone: 防守，picks ≤2，风险提示升为 high
+    picks_max: 2
+  divergent:
+    when: {}
+    tone: 谨慎，强调结构性机会
+    picks_max: 3
+
+rules:
+
+  # ========================= 特朗普事件 =========================
+  - rule_id: TRUMP-TARIFF-01
+    label: 关税加征
+    zone: trump
+    event_type: tariff
+    trigger:
+      intensity_gte: 60
+      require_entities: [CN]
+      text_any: [加征, 上调, 征收, tariff, levy]
+      text_none: [推迟, postpone, 豁免, exempt, 撤回, withdraw]
+      effective_days_lte: 90
+    mapping:
+      - {key: photovoltaic, relation: direct, direction: negative, grade: grade1, strength_base: 74}
+      - {key: auto_parts, relation: direct, direction: negative, grade: grade1, strength_base: 58}
+      - {key: home_appliance, relation: direct, direction: negative, grade: grade1, strength_base: 62}
+      - {key: consumer_electronics, relation: direct, direction: negative, grade: grade2, strength_base: 66}
+      - {key: semiconductor_equipment, relation: inverse, direction: positive, grade: grade2, strength_base: 62}
+      - {key: defense, relation: inverse, direction: positive, grade: grade3, strength_base: 45}
+      - {key: agriculture, relation: inverse, direction: positive, grade: grade2, strength_base: 40}
+    window: {horizon: T+5, delay: T+0-T+1}
+    verify: [sector_excess_return_1d, sector_excess_return_5d, usdcny_change_pct, export_chain_turnover_ratio]
+    invalid:
+      - {when: {tariff_amount_usd_bn_lt: 1}, text: 加征总额 < 10 亿美元，影响可忽略}
+      - {when: {sector_5d_return_pct_lte: -8}, text: 相关板块前 5 日已跌超 8%，消息已充分定价}
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-TARIFF-02
+    label: 关税缓和/豁免
+    zone: trump
+    event_type: tariff
+    trigger:
+      intensity_gte: 50
+      text_any: [豁免, 推迟, 撤回, 缓和, 达成协议, exempt, postpone, withdraw, truce]
+    mapping:
+      - {key: photovoltaic, relation: direct, direction: positive, grade: grade1, strength_base: 70}
+      - {key: auto_parts, relation: direct, direction: positive, grade: grade1, strength_base: 60}
+      - {key: consumer_electronics, relation: direct, direction: positive, grade: grade2, strength_base: 62}
+      - {key: semiconductor_equipment, relation: inverse, direction: negative, grade: grade3, strength_base: 42}
+    window: {horizon: T+3, delay: T+0}
+    verify: [sector_excess_return_1d, sector_excess_return_5d]
+    invalid: [{when: {intensity_lt: 50}, text: 强度不足，仅为口头表态}]
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-FED-01
+    label: 美联储降息/鸽派
+    zone: trump
+    event_type: fed_rate
+    trigger:
+      intensity_gte: 55
+      text_any: [降息, 鸽派, 宽松, rate cut, dovish, easing, 暂停加息]
+    mapping:
+      - {key: semiconductor, relation: direct, direction: positive, grade: grade2, strength_base: 66}
+      - {key: biotech, relation: direct, direction: positive, grade: grade1, strength_base: 70}
+      - {key: software, relation: direct, direction: positive, grade: grade2, strength_base: 55}
+      - {key: gold, relation: direct, direction: positive, grade: grade1, strength_base: 68}
+      - {key: bank, relation: indirect, direction: negative, grade: grade2, strength_base: 38}
+    window: {horizon: T+3, delay: T+0-T+3}
+    verify: [ust10y_change_bp, dollar_index_change_pct, hk_tech_vs_ndx_rs, growth_value_ratio]
+    invalid:
+      - {when: {us10y_missing: true}, text: 10Y 收益率缺失，利率方向不可判 → 只保留「风格切换」提示}
+      - {when: {fed_futures_prob_change_pt_lt: 10}, text: 表态与市场定价一致，预期差不足}
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-FED-02
+    label: 美联储加息/鹰派
+    zone: trump
+    event_type: fed_rate
+    trigger:
+      intensity_gte: 55
+      text_any: [加息, 鹰派, 紧缩, rate hike, hawkish, tightening, 缩表]
+    mapping:
+      - {key: semiconductor, relation: direct, direction: negative, grade: grade2, strength_base: 62}
+      - {key: biotech, relation: direct, direction: negative, grade: grade1, strength_base: 68}
+      - {key: gold, relation: direct, direction: negative, grade: grade1, strength_base: 60}
+      - {key: bank, relation: indirect, direction: positive, grade: grade2, strength_base: 35}
+    window: {horizon: T+3, delay: T+0-T+3}
+    verify: [ust10y_change_bp, dollar_index_change_pct, hk_tech_vs_ndx_rs]
+    invalid:
+      - {when: {us10y_missing: true}, text: 10Y 收益率缺失，利率方向不可判}
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-ENERGY-01
+    label: 能源价格上行
+    zone: trump
+    event_type: energy
+    trigger:
+      intensity_gte: 50
+      text_any: [原油, 油价, 制裁产油国, OPEC, 减产, 红海, 霍尔木兹]
+    mapping:
+      - {key: oil, relation: direct, direction: positive, grade: grade1, strength_base: 72}
+      - {key: shipping, relation: indirect, direction: positive, grade: grade1, strength_base: 66}
+      - {key: aviation, relation: direct, direction: negative, grade: grade1, strength_base: 58}
+      - {key: chemical, relation: direct, direction: negative, grade: grade2, strength_base: 48}
+    window: {horizon: T+3, delay: T+0-T+2}
+    verify: [commodity_change_pct, sector_excess_return_1d, shipping_rate_change_pct]
+    invalid: [{when: {oil_price_percentile_gte: 90}, text: 油价已处近一年 90 分位以上，利好出尽}]
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-CHIP-01
+    label: 对华芯片/设备出口管制
+    zone: trump
+    event_type: chip_export
+    trigger:
+      intensity_gte: 65
+      require_entities: [CN]
+      text_any: [出口管制, 光刻, 刻蚀, 薄膜, EDA, HBM, AI芯片, 先进制程, 实体清单]
+    mapping:
+      - {key: semiconductor_equipment, relation: inverse, direction: positive, grade: grade1, strength_base: 86}
+      - {key: semiconductor, relation: inverse, direction: positive, grade: grade2, strength_base: 78}
+      - {key: computer_equipment, relation: inverse, direction: positive, grade: grade2, strength_base: 62}
+      - {key: ai_application, relation: direct, direction: negative, grade: grade3, strength_base: 40}
+    window: {horizon: T+5, delay: T+0-T+3}
+    verify: [sox_change_pct, sector_excess_return_1d, star50_excess, sector_turnover_ratio]
+    invalid:
+      - {when: {sector_5d_return_pct_gte: 15, turnover_rate_gte: 15}, text: 板块已连涨且拥挤，弹性下降}
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-DEF-01
+    label: 地缘冲突/军售
+    zone: trump
+    event_type: defense
+    trigger:
+      intensity_gte: 45
+      text_any: [军售, 军费, 演习, 导弹, 航母, 台海, 南海]
+    mapping:
+      - {key: defense, relation: direct, direction: positive, grade: grade3, strength_base: 62}
+      - {key: ship, relation: indirect, direction: positive, grade: grade2, strength_base: 55}
+      - {key: gold, relation: indirect, direction: positive, grade: grade2, strength_base: 45}
+    window: {horizon: T+3, delay: T+0-T+2}
+    verify: [sector_excess_return_1d, sector_turnover_ratio]
+    invalid: [{when: {text_any: [例行演习, 例行巡航]}, text: 常态化表述，无新增信息}]
+    extra: {picks_max: 2, risk_note: 事件驱动、无基本面支撑}
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-BIO-01
+    label: 药价管制/生物安全法案
+    zone: trump
+    event_type: biotech
+    trigger:
+      intensity_gte: 50
+      text_any: [药价, IRA, 生物安全法案, FDA, 集采, 医保谈判]
+    mapping:
+      - {key: pharma, relation: direct, direction: negative, grade: grade2, strength_base: 58}
+      - {key: biotech, relation: direct, direction: negative, grade: grade1, strength_base: 66}
+    window: {horizon: T+5, delay: T+0-T+5}
+    verify: [xbi_change_pct, hk_biotech_excess, sector_excess_return_5d]
+    invalid: [{when: {bill_stage_not_voted: true}, text: 仅提案未进入表决程序}]
+    consumes: [premarket, linkage]
+
+  - rule_id: TRUMP-FX-01
+    label: 美元走强/人民币承压
+    zone: trump
+    event_type: other
+    trigger:
+      intensity_gte: 40
+      text_any: [美元, 汇率, 人民币贬值, 操纵汇率, 中间价]
+    mapping:
+      - {key: home_appliance, relation: direct, direction: positive, grade: grade2, strength_base: 42}
+      - {key: aviation, relation: direct, direction: negative, grade: grade1, strength_base: 46}
+      - {key: trade, relation: direct, direction: positive, grade: grade3, strength_base: 40}
+    window: {horizon: T+3, delay: T+0-T+1}
+    verify: [usdcny_change_pct, export_chain_excess]
+    invalid: [{when: {usdcny_driver_is_cn_central_bank: true}, text: 人民币变动由国内主动引导，方向可能相反}]
+    consumes: [linkage]
+
+  - rule_id: TRUMP-GEO-01
+    label: 涉台/南海/大选级政治事件
+    zone: trump
+    event_type: geopolitics
+    trigger:
+      intensity_gte: 50
+      text_any: [台湾, 南海, 大选, 就职, 弹劾, 冲突]
+    mapping:
+      - {key: defense, relation: direct, direction: positive, grade: grade3, strength_base: 55}
+      - {key: gold, relation: direct, direction: positive, grade: grade2, strength_base: 50}
+    window: {horizon: T+1, delay: T+0}
+    verify: [sector_excess_return_1d, vix_change_pct]
+    invalid: [{when: {risk_off_state: true}, text: 大盘系统性下跌，军工也跌只是跌得少}]
+    consumes: [linkage]
+
+  # ========================= 港股 / 资金 =========================
+  - rule_id: HK-AH-01
+    label: A-H 溢价分位切换
+    zone: hk_stock
+    trigger:
+      percentile_gte: 90           # A 贵 → H 相对占优
+      percentile_lte: 10           # H 贵 → A 相对占优
+      require: {is_hk_connect: true, stale_false: true}
+      note: 分位需 ≥250 交易日本地历史；不足时只提示不下结论
+    mapping:
+      - {key: hk_tech_basket, direction: mixed, grade: grade3, strength_base: 40}
+    window: {horizon: T+20-T+60, delay: 慢变量}
+    verify: [ah_premium_change_pt, ah_relative_return, southbound_net_stock]
+    invalid: [{when: {hk_turnover_lte: 5000000}, text: H 股流动性不足，回归无法实现}]
+    extra: {no_pair_trade: true, note: 只做性价比提示，不做跨市场配对}
+    consumes: [linkage, premarket]
+
+  - rule_id: HK-SOUTH-01
+    label: 南向资金持续净买入
+    zone: hk_stock
+    trigger:
+      consecutive_days_gte: 3
+      cumulative_hkd_bn_gte: 15      # 150 亿港元
+      or_single_day_hkd_bn_gte: 8    # 80 亿港元
+    mapping:
+      - {key: hk_tech_basket, direction: positive, grade: grade2, strength_base: 60}
+    window: {horizon: T+10, delay: T+1}
+    verify: [hstch_vs_hsi_rs, southbound_holding_change_5d, southbound_share_of_turnover]
+    invalid: [{when: {southbound_into_defensive: true}, text: 南向集中在高股息防守标的，属避险而非进攻}]
+    note: 数据源 kamt 的 dayNetAmtIn 语义待复测（疑为额度使用量），命中时降级为「提示」
+    consumes: [linkage, premarket]
+
+  - rule_id: HK-NORTH-01
+    label: 北向活跃度（降级版）
+    zone: money_flow
+    trigger:
+      consecutive_days_gte: 3
+      turnover_ratio_percentile_gte: 80
+    mapping:
+      - {key: liquor, direction: mixed, grade: grade3, strength_base: 30}
+      - {key: home_appliance, direction: mixed, grade: grade3, strength_base: 30}
+    window: {horizon: T+5, delay: T+1}
+    verify: [mutual_ratio_change, northbound_holding_change_q]
+    invalid: [{when: {single_stock_dominates: true}, text: 活跃度上升由单一大市值新股贡献}]
+    extra: {forbid_standalone_picks: true, confidence_delta: 0.1,
+            note: 北向净买入已不可得（2024-08-19 起停披露），本规则只调 confidence}
+    consumes: [premarket, evening]
+
+  - rule_id: HK-LINK-01
+    label: 三市联动状态
+    zone: hk_stock
+    trigger: {mode: composite}
+    mapping: [{key: hk_tech_basket, direction: mixed, grade: grade3, strength_base: 50}]
+    window: {horizon: T+1, delay: T+0}
+    verify: [ndx_change_pct, hstch_change_pct, a_growth_change_pct]
+    invalid: []
+    consumes: [premarket, midday, evening]
+
+  # ========================= AI 主题 =========================
+  - rule_id: AI-CAPEX-01
+    label: 海外资本开支上修
+    zone: ai
+    event_type: capex
+    trigger:
+      intensity_gte: 55
+      text_any: [capex, 资本开支, 上修, 数据中心, 采购订单, 扩产]
+    mapping:
+      - {key: cpo, relation: direct, direction: positive, grade: grade1, strength_base: 82}
+      - {key: communication, relation: direct, direction: positive, grade: grade1, strength_base: 66}
+      - {key: computer_equipment, relation: direct, direction: positive, grade: grade2, strength_base: 62}
+      - {key: power_equipment, relation: indirect, direction: positive, grade: grade2, strength_base: 48}
+    window: {horizon: T+20, delay: "T+1—T+5 第一棒"}
+    verify: [cpo_excess_return_5d, cloud_capex_guidance, sector_turnover_ratio]
+    invalid: [{when: {cpo_3m_relative_return_gte: 30}, text: A 股相关标的已连续 3 个月跑赢，拥挤}]
+    consumes: [premarket, linkage]
+
+  - rule_id: AI-CHIP-02
+    label: 管制升级 → 国产替代加速
+    zone: ai
+    event_type: chip_export
+    trigger:
+      intensity_gte: 65
+      text_any: [国产替代, 昇腾, 寒武纪, 算力芯片, HBM]
+    mapping:
+      - {key: semiconductor, relation: inverse, direction: positive, grade: grade1, strength_base: 80}
+      - {key: semiconductor_equipment, relation: inverse, direction: positive, grade: grade1, strength_base: 76}
+      - {key: ai_application, relation: direct, direction: negative, grade: grade3, strength_base: 36}
+    window: {horizon: T+10, delay: T+0}
+    verify: [domestic_compute_excess, chip_order_announcements]
+    invalid: [{when: {domestic_capacity_insufficient: true}, text: 国产产能不足只情绪无业绩，窗口缩到 T+3}]
+    consumes: [linkage]
+
+  - rule_id: AI-MODEL-01
+    label: 模型发布 → 应用端
+    zone: ai
+    event_type: product
+    trigger:
+      intensity_gte: 50
+      text_any: [发布, 开源, 模型, Agent, 多模态, 能力跃迁, 榜单]
+    mapping:
+      - {key: ai_application, relation: direct, direction: positive, grade: grade2, strength_base: 62}
+      - {key: software, relation: direct, direction: positive, grade: grade2, strength_base: 52}
+      - {key: cpo, relation: indirect, direction: positive, grade: grade1, strength_base: 45}
+    window: {horizon: T+30, delay: "T+5—T+30 慢变量"}
+    verify: [ai_app_excess_return_20d, api_price_change_pct]
+    invalid: [{when: {no_capability_jump: true}, text: 营销式发布，无实际能力提升}]
+    consumes: [linkage]
+
+  # ========================= 金流择时 =========================
+  - rule_id: FLOW-01
+    label: 情绪温度
+    zone: money_flow
+    trigger: {mode: composite}
+    formula:
+      weights: {main: 0.35, margin: 0.25, south: 0.20, limit: 0.20}
+      states:
+        attack: {temperature_gte: 70, picks_max: 5, sectors_max: 3, risks_min: 2}
+        balanced: {temperature_gte: 40, temperature_lt: 70, picks_max: 3}
+        defense: {temperature_lt: 40, picks_max: 2, forbid_tags: [高位连板], risks_high_min: 1}
+      missing_policy: renormalize_weights     # 缺失分量按剩余权重归一化，绝不用 50 填充
+      # 分量不足时的硬约束（captain 裁决）：用一个分量撑起的精确数字不得给仓位建议
+      min_components_for_position: 2
+      low_confidence_suffix: 低置信
+      component_scope_label:
+        main: 主力资金
+        margin: 两融
+        south: 南向
+        limit: 涨停结构
+      position_unavailable_template: 仓位建议不可得：温度分量不足（{used}/{total}）
+      low_confidence_conclusion_template: 温度 {temperature}（仅{scope}，低置信）
+      picks_cap_when_low_confidence: 3        # 分量不足时 picks 上限（取最保守档）
+    mapping: []
+    verify: [temperature_series_corr_with_index_5d]
+    invalid: []
+    consumes: [premarket, midday, evening]
+
+  - rule_id: FLOW-02
+    label: 主线确认
+    zone: money_flow
+    trigger:
+      main_net_rank_lte: 10
+      sector_limit_up_gte: 3
+      sector_max_consecutive_gte: 2
+      turnover_share_5d_rising: true
+    bonus_score: 15
+    partial_label: 资金关注但缺接力
+    mapping: []
+    verify: [sector_excess_return_5d]
+    invalid: []
+    consumes: [premarket, evening]
+
+  - rule_id: FLOW-03
+    label: 打板强度
+    zone: a_share
+    trigger: {mode: per_stock}
+    conditions:
+      - {when: {vol_ratio_gt: 2, turnover_between: [5, 15]}, text: 放量但未过度换手，首板质量较好, delta: 6}
+      - {when: {vol_ratio_gt: 3, turnover_gt: 20}, text: 巨量换手，警惕出货, delta: -12, exclude_pick: true}
+      - {when: {seal_ratio_gt: 2}, text: 封单厚，次日溢价概率高, delta: 8}
+      - {when: {first_seal_before: "10:00"}, text: 早盘封板，资金坚决, delta: 5}
+      - {when: {broken_count_gte: 3}, text: 反复炸板，接力资金弱, delta: -10}
+      - {when: {consecutive_days_gte: 4}, text: 高位连板，只提示不推荐, delta: -6, blocks_in_states: [defense]}
+    mapping: []
+    verify: [next_day_premium_pct]
+    invalid: []
+    consumes: [scanner, premarket, evening]
+
+  - rule_id: FLOW-04
+    label: 两融温度
+    zone: money_flow
+    trigger:
+      margin_buy_ratio_percentile_gte: 90     # 过热
+      margin_buy_ratio_percentile_lte: 10     # 出清
+      margin_balance_5d_change_pct_gte: 3     # 增量进场
+    mapping: []
+    verify: [index_forward_return_5d]
+    invalid: []
+    extra: {lag: T-1, note: 两融是 T+1 数据，必须标注「截至 T-1」，禁止用于当日盘中判断}
+    consumes: [premarket, evening]
+
+# 情绪温度的四个分量定义（供 temperature.py 计算，权重在 FLOW-01.formula）
+temperature_components:
+  main:
+    metric: main_net_5d_yi            # 全市场主力净额 5 日累计（亿元）
+    fallback: main_net_intraday_ratio # 无历史时用「净额/成交额」横截面代理
+    percentile_window: 250
+    # 板块 Top-N 合计是**正偏**的（只含净流入榜），拿它冒充全市场主力净额会让温度虚高，
+    # 所以默认不参与打分，只在 x_detail 里留作参考。
+    allow_sector_proxy: false
+    proxy_gap: 全市场主力净额 5 日累计需 fflow 全量接口或 250 日历史；板块 Top-N 合计正偏，不能当全市场净额
+  margin:
+    metric: margin_buy_ratio
+    percentile_window: 250
+  south:
+    metric: south_net_5d_hkd_bn
+    fallback: south_net_intraday_hkd_bn
+    percentile_window: 250
+    # 源字段 dayNetAmtIn 收盘后恰等于额度阈值，语义存疑 → 打此标记时不进温度
+    exclude_when_semantics: quota_usage_suspected
+  limit:
+    metrics: [max_consecutive, broken_rate, limit_up_count]
+    combine: mean_percentile
+    percentile_window: 250
+
+# 分段线性映射（0—100），用于「没有 250 日历史」时的横截面代理。
+# 有历史（data/bt/*.csv ≥20 个交易日）时优先用真分位，代理只做兜底并打 x_percentile_source。
+temperature_points:
+  main_intraday_ratio: [[-0.04, 0], [-0.02, 20], [0.0, 50], [0.02, 75], [0.04, 95]]   # 主力净额/成交额
+  margin_buy_ratio: [[0, 5], [4, 30], [8, 55], [12, 78], [16, 92], [20, 100]]           # %
+  south_intraday_bn: [[-80, 5], [-30, 25], [0, 50], [40, 72], [80, 90], [150, 100]]     # 亿港元
+  max_consecutive: [[1, 15], [2, 40], [3, 62], [4, 78], [6, 92], [8, 100]]
+  broken_rate: [[0, 100], [5, 92], [10, 78], [20, 58], [30, 40], [50, 20], [80, 5]]     # %
+  limit_up_count: [[5, 5], [20, 25], [40, 45], [60, 65], [90, 85], [130, 100]]
+
+# 赚钱效应（x_breadth，t4 的第二个刻度）
+breadth:
+  adv_decl_ratio_points: [[0.3, 0], [0.5, 30], [1.0, 60], [1.5, 85], [3.0, 100]]
+  limit_up_ratio_points: [[0, 0], [0.005, 40], [0.01, 70], [0.02, 90], [0.04, 100]]
+  weights: {adv_decl: 0.6, limit_up: 0.4}

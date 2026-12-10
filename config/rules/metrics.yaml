@@ -1,0 +1,229 @@
+# 指标口径字典（T22）—— 派生指标的唯一定义来源
+#
+# 为什么要有这个文件：报告里出现的 炸板率 / 赚钱效应 / 情绪温度 / 量比 / 封单占比 都是**派生值**，
+# 同一个词在不同人手里能算出不同数。定义写死在代码里，读者就无法验证；
+# 写在这里，正文才能给出「口径说明」块，compliance_lint 的 N02（无口径百分比断言）才有豁免依据。
+#
+# 三条硬规则：
+#   1. formula 必须是**可计算表达式**，不许写「综合反映市场情绪」这类无法验证的话；
+#   2. 每个指标必须给 sample_scope / window / unit / display_precision，缺一个就算定义不完整；
+#   3. 精度只在这里定义，代码里所有格式化都读 display_precision，禁止就地 round。
+#
+# 与 compliance_lint 脚注机制的配合（scripts/compliance_lint.py::collect_definitions）：
+#   它用 `([\u4e00-\u9fa5A-Za-z]{2,10})\s*[=＝]\s*[^。\n]{2,40}?(?:%|×\s*100)` 抓定义，
+#   所以 formula 在 `=` 与 `× 100`（或 `%`）之间**必须 ≤40 字**，且指标名 2—10 字。
+#   非百分比指标（分/倍/天/家/亿元）也统一以「不折算为 %」收尾，保证能被同一规则识别。
+
+version: "1.0.0"
+source: docs/engine-rules.md + docs/data-contract.md §6.1/§7
+updated_at: "2026-12-10"
+
+# 「口径说明」小节的标题（固定五个字，ops 的模板用「（口径见文末·口径说明）」指向它，别改）
+section_title: 口径说明
+section_intro: "下列定义可直接复算；缺数据时按 degrade_when 降级为 null，不按 0 处理。"
+
+precision_policy:
+  default: 2
+  percent: 1
+  score: 2
+  count: 0
+
+metrics:
+  # ---------------- 涨停结构 ----------------
+  - key: broken_rate
+    name: 炸板率
+    definition: 当日曾涨停但收盘未封住的个股，占「曾涨停」总数（涨停 + 炸板）的比例；衡量封板质量。
+    formula: 炸板家数 ÷（涨停家数 + 炸板家数）× 100
+    unit: "%"
+    sample_scope: 全市场（沪深京 A 股，剔除 ST 与停牌）
+    window: 当日
+    degrade_when: 炸板池（getTopicZBPool）不可得 → null + data_gaps，不按 0 处理
+    display_precision: 1
+    source_kind: limit_up_pool
+    field: broken_rate
+
+  - key: seal_rate
+    name: 封板率
+    aliases: [封板成功率]
+    definition: 曾涨停个股中最終封住的比例，炸板率的补数；两者分母相同。
+    formula: 涨停家数 ÷（涨停家数 + 炸板家数）× 100
+    unit: "%"
+    sample_scope: 全市场（沪深京 A 股，剔除 ST 与停牌）
+    window: 当日
+    degrade_when: 涨停池或炸板池任一缺失 → null（不做单边估算）
+    display_precision: 1
+    source_kind: limit_up_pool
+    field: seal_rate
+
+  - key: limit_up_count
+    name: 涨停家数
+    aliases: [涨停数, 涨停家数]
+    definition: 收盘价等于当日涨停价且未打开的家数（含一字板）。
+    formula: 收盘价等于涨停价的个股数（样本：全市场；窗口：当日收盘；单位：家，不折算为 %）
+    unit: 家
+    sample_scope: 全市场（沪深京 A 股）
+    window: 当日收盘
+    degrade_when: 涨停池不可得 → null + data_gaps
+    display_precision: 0
+    source_kind: limit_up_pool
+    field: limit_up_count
+
+  - key: max_consecutive
+    name: 连板高度
+    aliases: [最高连板, 连板]
+    definition: 涨停池内连续涨停天数的最大值，代表当前市场最高连板梯队的位置。
+    formula: 涨停池内最大连续涨停天数（样本：涨停池；窗口：当日；单位：天，不折算为 %）
+    unit: 天
+    sample_scope: 涨停池
+    window: 当日
+    degrade_when: 连板天数字段缺失 → null（不用 1 顶替）
+    display_precision: 0
+    source_kind: limit_up_pool
+    field: max_consecutive
+
+  - key: seal_ratio
+    name: 封单占比
+    definition: 收盘时封单金额占流通市值的比例，衡量锁仓强度；比封单绝对额更可比。
+    formula: 封单金额 ÷ 流通市值 × 100
+    unit: "%"
+    sample_scope: 涨停池
+    window: 当日收盘
+    degrade_when: 流通市值或封单额任一缺失 → null（不用封单额排名替代）
+    display_precision: 2
+    source_kind: limit_up_pool
+    field: seal_ratio
+
+  # ---------------- 情绪与赚钱效应 ----------------
+  - key: breadth_score
+    name: 赚钱效应
+    definition: 涨跌家数比与涨停占比两项分段打分的加权和，0—100 分，衡量普涨程度而非指数涨跌。
+    formula: 0.6 × 涨跌比得分 + 0.4 × 涨停占比得分（样本：全市场；窗口：当日；单位：分，0—100，不折算为 %）
+    unit: 分
+    sample_scope: 全市场（上涨 / 下跌 / 涨停家数）
+    window: 当日
+    degrade_when: 涨跌家数或涨停家数缺失 → null（缺一项不做单边估算）
+    display_precision: 2
+    source_kind: quote + limit_up_pool
+    field: breadth_score
+    sub_components:
+      adv_decl: "上涨家数 ÷ 下跌家数，按 playbook.breadth.adv_decl_ratio_points 分段"
+      limit_up: "涨停家数 ÷ 全市场家数，按 playbook.breadth.limit_up_ratio_points 分段"
+
+  - key: breadth_bands
+    name: 赚钱效应分段阈值
+    definition: 把 0—100 的赚钱效应切成四段的边界值，用于文字结论里的档位表述。
+    formula: 段界 25 / 50 / 75（样本：全市场；窗口：当日；单位：分，不折算为 %）
+    unit: 分
+    sample_scope: 全市场
+    window: 当日
+    degrade_when: 赚钱效应为 null 时不分段，直接写「未取到」
+    display_precision: 0
+    source_kind: derived
+    field: breadth_band
+    bands: [{label: 极弱, lt: 25}, {label: 偏弱, lt: 50}, {label: 中性, lt: 75}, {label: 偏强, gte: 75}]
+
+  - key: temperature
+    name: 情绪温度
+    definition: 主力资金、两融、南向、涨停结构四个分量各自分位后的加权和，0—100 分；分量缺失按剩余权重归一化。
+    formula: 四分量加权和(各分量与权重见下方分量定义)（不折算为 %）
+    unit: 分
+    sample_scope: 全市场（四分量各自样本见下）
+    window: 近 5 日（涨停结构为当日）
+    degrade_when: 分量 <2 个有效 → 输出低置信标注且不给仓位建议（playbook.rules[FLOW-01].formula.min_components_for_position）
+    display_precision: 2
+    source_kind: fund_flow + margin + southbound + limit_up_pool
+    field: temperature
+    weights: {main: 0.35, margin: 0.25, south: 0.20, limit: 0.20}
+    weights_ref: playbook.rules[FLOW-01].formula.weights
+    sub_components:
+      main: 权重 0.35；主力净额 5 日累计（亿元）的 250 日分位；allow_sector_proxy=false（板块净额合计正偏，不作代理）
+      margin: 权重 0.25；两融净流入占比（%）的 250 日分位；两融披露 T-1
+      south: 权重 0.20；南向净买入 5 日累计（亿港元）的 250 日分位；x_semantics=quota_usage_suspected 时剔除该分量
+      limit: 权重 0.20；连板高度 / 炸板率 / 涨停家数三项分位的算术均值（当日）
+
+  # ---------------- 个股与资金 ----------------
+  - key: vol_ratio
+    name: 量比
+    definition: 当日累计成交量与过去 5 日同期均量之比，衡量当日相对放量程度。
+    formula: 当日量 ÷ 近 5 日同期均量（样本：个股；窗口：当日；单位：倍，不折算为 %）
+    unit: 倍
+    sample_scope: 个股
+    window: 当日（盘中按已交易分钟折算）
+    degrade_when: 近 5 日同期均量缺失 → null（不用换手率替代）
+    display_precision: 2
+    source_kind: quote
+    field: vol_ratio
+
+  - key: main_net
+    name: 主力净额
+    definition: 超大单与大单的净流入合计，正为净流入；按交易所逐笔成交归类计算。
+    formula: 超大单净买入 + 大单净买入（样本：个股/板块；窗口：当日；单位：亿元，不折算为 %）
+    unit: 亿元
+    sample_scope: 个股 / 板块
+    window: 当日
+    degrade_when: 资金流接口部分覆盖时按已覆盖标的陈述覆盖率，缺标的 null
+    display_precision: 2
+    source_kind: stock_flow + sector_flow
+    field: main_net
+
+  - key: lhb_institution_net
+    name: 龙虎榜机构净额
+    definition: 龙虎榜机构专用席位的净流入合计（买方机构席位金额减卖方机构席位金额）。
+    formula: 机构席位买入合计 − 机构席位卖出合计（样本：龙虎榜上榜个股；窗口：当日；单位：亿元，不折算为 %）
+    unit: 亿元
+    sample_scope: 龙虎榜（当日上榜个股）
+    window: 当日
+    degrade_when: 席位明细不可得 → null；无机构席位时按 0 计（已确认无机构参与）
+    display_precision: 2
+    source_kind: lhb
+    field: lhb_institution_net_sum
+
+  # ---------------- 跨市场 ----------------
+  - key: north_active_ratio
+    name: 北向活跃度
+    definition: 沪深股通十大活跃股成交额占北向总成交额的比重；北向净买入自 2024-08-19 起停止披露，此项为其替代口径。
+    formula: 十大活跃股成交额 ÷ 北向总成交额 × 100
+    unit: "%"
+    sample_scope: 沪股通 + 深股通
+    window: 当日
+    degrade_when: 活跃股名单不可得 → null；**永不输出北向净买入数字**
+    display_precision: 1
+    source_kind: fund_flow.northbound
+    field: north_active_ratio
+
+  - key: ah_premium_pct
+    name: A-H 溢价
+    definition: 同一公司 A 股价格相对 H 股价格（折人民币）的溢价率，反映两地定价差。
+    formula: （A 股价 ÷（H 股价 × 汇率）− 1）× 100
+    unit: "%"
+    sample_scope: A+H 双重上市标的
+    window: 当日收盘
+    degrade_when: 汇率或任一价格缺失 → null（不做单边估算）
+    display_precision: 2
+    source_kind: hk_quote + quote + fx
+    field: ah_premium_pct
+
+  - key: south_net
+    name: 南向净买入
+    definition: 港股通（沪 + 深）当日净买入金额；源字段语义在收盘后与额度阈值重合，需按 x_semantics 标注。
+    formula: 沪港通净买入 + 深港通净买入（样本：港股通标的；窗口：当日；单位：亿港元，不折算为 %）
+    unit: 亿港元
+    sample_scope: 港股通（沪）+ 港股通（深）
+    window: 当日
+    degrade_when: x_semantics=quota_usage_suspected 时不进温度、不写结论，仅陈列原值
+    display_precision: 2
+    source_kind: southbound
+    field: south_net_hkd_bn
+
+  # ---------------- 报告质量 ----------------
+  - key: report_confidence
+    name: 置信度
+    definition: 个股精选的规则置信度，由打分、分量完整度与风险标签共同决定，0—1。
+    formula: 基础分 × 分量完整度 × 风险折扣（样本：入选标的；窗口：当日；单位：0—1，不折算为 %）
+    unit: 0-1
+    sample_scope: 当日 picks
+    window: 当日
+    degrade_when: 分量完整度 <1 时按比例下调并在 data_gaps 说明
+    display_precision: 2
+    source_kind: engine
+    field: confidence

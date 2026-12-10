@@ -1,0 +1,221 @@
+# 事件映射规则（data-contract.md §6 / §6.1）
+# ---------------------------------------------------------------------------
+# intensity = min(100, scope_score + magnitude_score + credibility_score + novelty_score)
+#   scope_score       = min(40, 8 × 受影响板块数 + magnitude 分档加分)
+#   magnitude_score   = 按 magnitude_rules 正则命中，未命中用 default_magnitude
+#   credibility_score = 见 credibility 表
+#   novelty_score     = 同一 cluster_id 内首个为 10、跟进 4、复述 0（由 events 适配器判定）
+# strength(板块级)    = round(intensity × relation_weight × exposure)
+#
+# 修改本文件的 version 必须递增：历史事件的 intensity 需要可复算。
+# ---------------------------------------------------------------------------
+
+version: 1
+
+credibility:
+  official: 20
+  media: 14
+  research: 12
+  social: 6
+  data: 18
+
+novelty:
+  first: 10
+  follow: 4
+  repeat: 0
+
+scope:
+  per_sector: 8
+  max_scope_score: 40
+  # magnitude 达到阈值时给 scope 加分（贸易额/税率量级越大，波及面越广）
+  exposure_bonus:
+    - {threshold: 25, score: 16}
+    - {threshold: 12, score: 8}
+    - {threshold: 0, score: 0}
+
+relation_weight:
+  direct: 1.0
+  indirect: 0.7
+  inverse: 0.8
+
+default_event_type: other
+
+event_types:
+
+  tariff:
+    label: 关税 / 贸易摩擦
+    zones: [trump]
+    keywords_zh: [关税, 加征, 加税, 301调查, 232调查, 贸易战, 反倾销, 反补贴, 双反, 出口管制, 实体清单, 制裁, 贸易壁垒, 配额, 加征关税]
+    keywords_en: [tariff, tariffs, section 301, section 232, trade war, export control, entity list, anti-dumping, countervailing, sanction, sanctions, duty, duties]
+    default_magnitude: 12
+    magnitude_rules:
+      - {pattern: "(50|60|100|200)\\s*(%|percent)", score: 30}
+      - {pattern: "\\b25\\s*(%|percent)", score: 20}
+      - {pattern: "\\b10\\s*(%|percent)", score: 12}
+      - {pattern: "(亿|十亿|billion)", score: 16}
+    rationale_default: 关税/出口管制直接影响相关链条的出口毛利与订单节奏
+    sectors:
+      - {key: photovoltaic, relation: direct, direction: negative, exposure: 0.95, rationale: 组件与逆变器出口占比高，加税直接压毛利}
+      - {key: auto_parts, relation: direct, direction: negative, exposure: 0.95, rationale: 汽车零部件在历次加征清单中出现频率高}
+      - {key: consumer_electronics, relation: direct, direction: negative, exposure: 0.95, rationale: 消费电子代工链对美出货占比高}
+      - {key: semiconductor, relation: inverse, direction: positive, exposure: 0.9, rationale: 管制升级推动国产替代交易}
+      - {key: semiconductor_equipment, relation: inverse, direction: positive, exposure: 0.85, rationale: 设备国产化率提升逻辑强化}
+      - {key: rare_earth, relation: inverse, direction: positive, exposure: 0.85, rationale: 反制手段预期升温，稀土出口配额是核心工具}
+      - {key: trade, relation: direct, direction: negative, exposure: 0.95, rationale: 外贸/转口贸易环节直接受损}
+      - {key: agriculture, relation: direct, direction: negative, exposure: 0.7, rationale: 大豆等农产品是历次反制清单常客}
+
+  fed_rate:
+    label: 美联储 / 利率
+    zones: [trump]
+    keywords_zh: [美联储, 加息, 降息, 议息, 基点, 联邦基金利率, 鲍威尔, 缩表, 点阵图, 非农, 通胀数据, CPI, PCE]
+    keywords_en: [federal reserve, fomc, rate cut, rate hike, basis point, powell, quantitative tightening, dot plot, cpi, pce, nonfarm]
+    default_magnitude: 10
+    magnitude_rules:
+      - {pattern: "(50|75|100)\\s*(bp|基点|basis point)", score: 25}
+      - {pattern: "\\b25\\s*(bp|基点|basis point)", score: 15}
+      - {pattern: "(意外|unexpected|surprise)", score: 8}
+    rationale_default: 美元流动性变化影响全球风险资产贴现率与外资流向
+    sectors:
+      - {key: gold, relation: inverse, direction: positive, exposure: 0.7, rationale: 降息预期升温利好贵金属}
+      - {key: biotech, relation: inverse, direction: positive, exposure: 0.65, rationale: 长久期资产对贴现率最敏感}
+      - {key: broker, relation: indirect, direction: positive, exposure: 0.2, rationale: 流动性宽松改善成交与两融}
+      - {key: bank, relation: indirect, direction: negative, exposure: 0.2, rationale: 中美利差收窄缓解汇率压力但压缩净息差}
+      - {key: semiconductor, relation: indirect, direction: positive, exposure: 0.9, rationale: 成长股估值弹性大}
+
+  chip_export:
+    label: 芯片出口管制
+    zones: [trump]
+    keywords_zh: [芯片出口, 出口许可, 先进制程, 光刻机, 实体清单, 算力芯片, 禁令, 断供, 限制出口, 半导体管制]
+    keywords_en: [chip export, export license, advanced node, lithography, entity list, ai chip ban, semiconductor restriction]
+    default_magnitude: 18
+    magnitude_rules:
+      - {pattern: "(全面|complete|total)\\s*(禁令|ban|restriction)", score: 28}
+      - {pattern: "(7nm|5nm|3nm|先进制程)", score: 22}
+    rationale_default: 管制直接改变国产替代节奏与设备/材料订单结构
+    sectors:
+      - {key: semiconductor, relation: inverse, direction: positive, exposure: 0.9, rationale: 国产替代加速，自主可控溢价}
+      - {key: semiconductor_equipment, relation: inverse, direction: positive, exposure: 0.85, rationale: 设备与零部件国产化是唯一解}
+      - {key: cpo, relation: direct, direction: negative, exposure: 0.9, rationale: 高端光模块依赖海外芯片供给}
+      - {key: ai_application, relation: indirect, direction: negative, exposure: 0.75, rationale: 算力受限压制模型训练与推理成本}
+
+  sanction:
+    label: 制裁 / 实体清单
+    zones: [trump]
+    keywords_zh: [制裁, 实体清单, 出口限制, 黑名单, 冻结资产, 长臂管辖, 禁令]
+    keywords_en: [sanction, sanctions, entity list, blacklist, asset freeze, export restriction]
+    default_magnitude: 16
+    rationale_default: 制裁影响相关公司海外业务与供应链可得性
+    sectors:
+      - {key: semiconductor, relation: inverse, direction: positive, exposure: 0.9, rationale: 被制裁环节的国产替代预期升温}
+      - {key: defense, relation: inverse, direction: positive, exposure: 0.55, rationale: 地缘紧张推升军备需求}
+      - {key: trade, relation: direct, direction: negative, exposure: 0.95, rationale: 受限主体外贸通道被切断}
+
+  geopolitics:
+    label: 地缘政治
+    zones: [trump]
+    keywords_zh: [地缘, 冲突, 战争, 中东, 俄乌, 台海, 南海, 军事演习, 停火, 谈判]
+    keywords_en: [geopolitical, conflict, war, middle east, ukraine, taiwan strait, ceasefire, military drill]
+    default_magnitude: 12
+    rationale_default: 地缘风险改变风险偏好与大宗商品供给预期
+    sectors:
+      - {key: oil, relation: direct, direction: positive, exposure: 0.9, rationale: 供给扰动推升油价}
+      - {key: defense, relation: direct, direction: positive, exposure: 0.55, rationale: 军费与军贸预期抬升}
+      - {key: gold, relation: direct, direction: positive, exposure: 0.7, rationale: 避险需求上升}
+      - {key: shipping, relation: direct, direction: positive, exposure: 0.95, rationale: 航线绕行推升运价}
+
+  energy:
+    label: 能源 / 大宗
+    zones: [trump]
+    keywords_zh: [原油, 油价, 天然气, OPEC, 减产, 增产, 页岩油, 能源价格, 战略储备]
+    keywords_en: [crude, oil price, natural gas, opec, production cut, shale, strategic reserve]
+    default_magnitude: 12
+    rationale_default: 能源价格通过成本端传导至中下游
+    sectors:
+      - {key: oil, relation: direct, direction: positive, exposure: 0.9, rationale: 油价上行直接改善上游盈利}
+      - {key: chemical, relation: direct, direction: negative, exposure: 0.75, rationale: 原料成本上行压制价差}
+      - {key: shipping, relation: indirect, direction: positive, exposure: 0.95, rationale: 燃油成本上行推动运价传导}
+
+  defense:
+    label: 国防 / 军费
+    zones: [trump]
+    keywords_zh: [军费, 国防预算, 军售, 军贸, 导弹, 航母, 军工订单]
+    keywords_en: [defense budget, military sales, arms, missile, carrier, defense spending]
+    default_magnitude: 12
+    rationale_default: 军费与军贸订单变化影响军工链景气度
+    sectors:
+      - {key: defense, relation: direct, direction: positive, exposure: 0.55, rationale: 订单与预算直接相关}
+      - {key: ship, relation: indirect, direction: positive, exposure: 0.9, rationale: 舰船建造受益于海军装备需求}
+
+  regulation:
+    label: 监管 / 政策
+    zones: [trump]
+    keywords_zh: [监管, 新规, 处罚, 反垄断, 立法, 法案, 行政令, 备案, 牌照, 国常会, 国务院, 发改委, 工信部, 财政部, 证监会, 央行]
+    keywords_en: [regulation, antitrust, legislation, executive order, bill, sec, treasury, policy]
+    default_magnitude: 10
+    rationale_default: 监管口径变化改变行业竞争格局与估值中枢
+    sectors:
+      - {key: broker, relation: indirect, direction: positive, exposure: 0.2, rationale: 资本市场制度变化影响成交与业务空间}
+      - {key: realestate, relation: direct, direction: positive, exposure: 0.15, rationale: 地产政策边际放松改善销售与现金流}
+      - {key: construction, relation: direct, direction: positive, exposure: 0.3, rationale: 专项债与基建投资直接相关}
+      - {key: pharma, relation: direct, direction: negative, exposure: 0.6, rationale: 集采与医保谈判压制价格体系}
+      - {key: media, relation: direct, direction: negative, exposure: 0.5, rationale: 内容与游戏版号监管影响供给}
+
+  product:
+    label: 产品发布 / 技术节点
+    zones: [ai]
+    keywords_zh: [发布, 上线, 开源, 迭代, 新版本, 芯片发布, 模型发布, 量产, 交付, 发布会]
+    keywords_en: [launch, release, open source, gpt, llama, gemini, claude, new model, silicon, tape out]
+    default_magnitude: 10
+    rationale_default: 技术节点改变算力需求与供应链订单节奏
+    sectors:
+      - {key: ai_application, relation: direct, direction: positive, exposure: 0.75, rationale: 应用侧受益于模型能力提升}
+      - {key: cpo, relation: direct, direction: positive, exposure: 0.9, rationale: 算力扩容直接拉动高速光模块}
+      - {key: computer_equipment, relation: direct, direction: positive, exposure: 0.8, rationale: 服务器与数据中心设备需求上行}
+      - {key: semiconductor, relation: direct, direction: positive, exposure: 0.9, rationale: 芯片需求与制程升级}
+
+  capex:
+    label: 资本开支
+    zones: [ai]
+    keywords_zh: [资本开支, 扩产, 建厂, 投资额, 数据中心投资, 算力投资, 采购订单]
+    keywords_en: [capex, capital expenditure, expansion, fab, data center investment, purchase order]
+    default_magnitude: 14
+    rationale_default: 资本开支是算力链最直接的需求指标
+    sectors:
+      - {key: cpo, relation: direct, direction: positive, exposure: 0.9, rationale: 数据中心资本开支直接转化为光模块订单}
+      - {key: semiconductor_equipment, relation: direct, direction: positive, exposure: 0.85, rationale: 建厂扩产直接拉动设备采购}
+      - {key: power_equipment, relation: indirect, direction: positive, exposure: 0.7, rationale: 数据中心配套电力设备需求}
+
+  earnings:
+    label: 业绩 / 财报
+    zones: [ai]
+    keywords_zh: [财报, 业绩, 营收, 净利润, 指引, 超预期, 不及预期, 毛利率]
+    keywords_en: [earnings, revenue, net income, guidance, beat, miss, gross margin]
+    default_magnitude: 10
+    magnitude_rules:
+      - {pattern: "(超预期|beat)", score: 14}
+      - {pattern: "(不及预期|miss)", score: 14}
+    rationale_default: 业绩与指引改变产业链景气度预期
+    sectors:
+      - {key: semiconductor, relation: direct, direction: positive, exposure: 0.9, rationale: 芯片周期由龙头财报确认}
+      - {key: cpo, relation: indirect, direction: positive, exposure: 0.9, rationale: 云厂商资本开支指引外溢到光模块}
+      - {key: consumer_electronics, relation: indirect, direction: positive, exposure: 0.95, rationale: 终端出货指引影响代工链}
+
+  election:
+    label: 选举 / 政治事件
+    zones: [trump]
+    keywords_zh: [选举, 民调, 初选, 就职, 弹劾, 内阁, 提名, 国会]
+    keywords_en: [election, poll, primary, inauguration, impeachment, cabinet, nomination, congress]
+    default_magnitude: 10
+    rationale_default: 政治事件改变政策路径预期
+    sectors:
+      - {key: trade, relation: direct, direction: negative, exposure: 0.95, rationale: 贸易政策不确定性上升}
+      - {key: defense, relation: indirect, direction: positive, exposure: 0.55, rationale: 国防预算预期变化}
+
+  other:
+    label: 其它
+    zones: [trump]
+    keywords_zh: []
+    keywords_en: []
+    default_magnitude: 6
+    rationale_default: 未分类事件，仅进流不进表
+    sectors: []

@@ -1,0 +1,235 @@
+{
+  "trade_date": "2026-12-09",
+  "offline": true,
+  "metrics": {
+    "quote_count": 5582,
+    "up_count": 1024,
+    "down_count": 4463,
+    "flat_count": 95,
+    "limit_down_count": 9,
+    "adv_decl_ratio": 0.2294,
+    "amount_total": 1430890023540.0,
+    "vol_ratio_median": null,
+    "turnover_median": 1.54,
+    "breadth_score": 26.79,
+    "limit_up_count": 53,
+    "broken_count": 21,
+    "broken_rate": 28.38,
+    "max_consecutive": 5,
+    "total_seal_amount": 3561486563.0,
+    "distribution": {
+      "first_board": 38,
+      "second_board": 10,
+      "third_board": 3,
+      "fourth_plus": 2
+    },
+    "sector_count": 100,
+    "sector_top": [
+      {
+        "name": "计算机应用服务业",
+        "code": "hangye_ZG87",
+        "net_amount": 6630547748.16,
+        "rank": 1
+      },
+      {
+        "name": "电子",
+        "code": "hangye_ZC5",
+        "net_amount": 5406050345.972,
+        "rank": 2
+      },
+      {
+        "name": "证券、期货业",
+        "code": "hangye_ZI21",
+        "net_amount": 3391261131.47,
+        "rank": 3
+      },
+      {
+        "name": "医药、生物制品",
+        "code": "hangye_ZC8",
+        "net_amount": 3360677837.77,
+        "rank": 4
+      },
+      {
+        "name": "软件和信息技术服",
+        "code": "hangye_ZI65",
+        "net_amount": 3069510153.361,
+        "rank": 5
+      },
+      {
+        "name": "食品、饮料",
+        "code": "hangye_ZC0",
+        "net_amount": 2711538920.26,
+        "rank": 6
+      },
+      {
+        "name": "机械、设备、仪表",
+        "code": "hangye_ZC7",
+        "net_amount": 2486996771.678,
+        "rank": 7
+      },
+      {
+        "name": "旅游业",
+        "code": "hangye_ZK34",
+        "net_amount": 1896908931.394,
+        "rank": 8
+      },
+      {
+        "name": "电子支付",
+        "code": "gn_dzzf",
+        "net_amount": 1853415723.5,
+        "rank": 9
+      },
+      {
+        "name": "汽车电子",
+        "code": "gn_qcdz",
+        "net_amount": 1744782748.6,
+        "rank": 10
+      }
+    ],
+    "stock_flow_top": [
+      {
+        "code": "002268",
+        "name": "电科网安",
+        "net_amount": 1191705497.91
+      },
+      {
+        "code": "002642",
+        "name": "荣联科技",
+        "net_amount": 1072341020.18
+      },
+      {
+        "code": "000066",
+        "name": "中国长城",
+        "net_amount": 1039162464.85
+      },
+      {
+        "code": "000521",
+        "name": "长虹美菱",
+        "net_amount": 966328804.56
+      },
+      {
+        "code": "002456",
+        "name": "欧菲光",
+        "net_amount": 912363448.77
+      },
+      {
+        "code": "000555",
+        "name": "神州信息",
+        "net_amount": 841169217.89
+      },
+      {
+        "code": "002164",
+        "name": "宁波东力",
+        "net_amount": 774737630.88
+      },
+      {
+        "code": "000592",
+        "name": "平潭发展",
+        "net_amount": 773304102.25
+      },
+      {
+        "code": "603179",
+        "name": "新泉股份",
+        "net_amount": 584360372.55
+      },
+      {
+        "code": "600198",
+        "name": "大唐电信",
+        "net_amount": 521469834.75
+      }
+    ],
+    "stock_flow_net_sum": 14548538518.82,
+    "south_net_hkd": 84000000000.0,
+    "south_net_hkd_bn": 840.0,
+    "south_semantics": "quota_usage_suspected",
+    "north_available": false,
+    "hsi_change_pct": -0.49,
+    "hstech_change_pct": -0.73,
+    "ah_premium": [],
+    "us_index": {
+      "DJIA": -0.65,
+      "NDX": -0.77,
+      "SPX": -0.78,
+      "UDI": 0.1,
+      "SOXX": 0.63,
+      "SOXX_is_proxy": true
+    },
+    "us10y": null,
+    "cn_index": {
+      "000001": 3635.07,
+      "399001": 10667.45,
+      "399006": 2304.29
+    },
+    "cn_index_change": {
+      "000001": -0.12,
+      "399001": -0.94,
+      "399006": -1.35
+    },
+    "lhb_count": 59,
+    "lhb_institution_net_sum": -517247175.4,
+    "lhb_net_sum": -782993473.35
+  },
+  "gaps": [
+    {
+      "field": "fund_flow.northbound.net_amount",
+      "reason": "北向净买入自 2024-08-19 起停止披露",
+      "impact": "北向只能做活跃度提示，不参与温度",
+      "since": "2024-08-19"
+    },
+    {
+      "field": "hk_quote.ah_premium_pct",
+      "reason": "A-H 溢价需三源同时点对齐且 A 股价格可得",
+      "impact": "A-H 联动只做方向提示",
+      "since": "2026-12-09"
+    },
+    {
+      "field": "quote.US10Y.yield_pct",
+      "reason": "10Y 收益率无可用免费源（sina globalbd 返回空串、东财 datacenter 报表名不可用、东财 secid 100.US10Y/US10Y/UST10Y/TNX 均 rc=100）",
+      "impact": "TRUMP-FED 规则降级为「利率方向不明」",
+      "since": "2026-12-09"
+    }
+  ],
+  "notes": [
+    "context loaded: 12 kinds, gaps=3",
+    "quote: 来自 fixture（stale=True）",
+    "limit_up_pool: 来自 fixture（stale=True）",
+    "sector_flow: 来自 fixture（stale=True）",
+    "stock_flow: 来自 fixture（stale=True）",
+    "lhb: 来自 fixture（stale=True）",
+    "hk_quote: 来自 fixture（stale=True）",
+    "southbound: 来自 fixture（stale=True）",
+    "index_global: 来自 fixture（stale=True）",
+    "index_cn: 来自 fixture（stale=True）",
+    "news: 来自 fixture（stale=True）",
+    "event_trump: 来自 fixture（stale=True）",
+    "event_ai: 来自 fixture（stale=True）"
+  ],
+  "stale_kinds": [
+    "quote",
+    "limit_up_pool",
+    "sector_flow",
+    "stock_flow",
+    "lhb",
+    "hk_quote",
+    "southbound",
+    "index_global",
+    "index_cn",
+    "news",
+    "event_trump",
+    "event_ai"
+  ],
+  "fixture_kinds": [
+    "quote",
+    "limit_up_pool",
+    "sector_flow",
+    "stock_flow",
+    "lhb",
+    "hk_quote",
+    "southbound",
+    "index_global",
+    "index_cn",
+    "news",
+    "event_trump",
+    "event_ai"
+  ]
+}

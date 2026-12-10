@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Mermaid 渲染校验</title>
+<style>
+  body{margin:0;padding:32px;background:#f5f5f5;font-family:system-ui,-apple-system,'Microsoft YaHei',sans-serif}
+  h2{font-size:14px;font-weight:600;color:#2d3142;margin:0 0 12px;font-family:ui-monospace,monospace}
+  .box{background:#fff;border:1px solid rgba(45,49,66,0.12);border-radius:8px;padding:8px;margin-bottom:28px;overflow:auto}
+  #err{color:#bf4520;font-size:12px;white-space:pre-wrap}
+  pre{white-space:pre-wrap;word-break:break-all;font-size:8px;color:#888}
+</style>
+</head>
+<body>
+<h2>architecture.mmd</h2>
+<div class="box" id="out1">rendering…</div>
+<h2>timeline.mmd</h2>
+<div class="box" id="out2">rendering…</div>
+<div id="err"></div>
+<pre id="xml1"></pre>
+<pre id="xml2"></pre>
+
+<script type="text/plain" id="src1">flowchart LR
+
+  subgraph L1["采集层 COLLECT"]
+    direction TB
+    S1["东财 push2<br/>quote / limit_up_pool"]
+    S2["东财 datacenter<br/>lhb / fund_flow / margin"]
+    S3["港股源<br/>hk_quote / southbound"]
+    S4["事件源<br/>GDELT / 白宫 / 财联社"]
+  end
+
+  subgraph L2["引擎层 ENGINE"]
+    direction TB
+    E1["归一化 normalizer<br/>raw → std"]
+    E2["事件抽取 extractor<br/>entity / direction / intensity"]
+    E3["映射打分 mapper<br/>event → sector"]
+    E4["报告合成 composer<br/>report.json"]
+  end
+
+  subgraph L3["渲染层 RENDER"]
+    direction TB
+    R1["长图 / SVG"]
+    R2["HTML / PDF"]
+    R3["公众号内联 HTML"]
+  end
+
+  subgraph L4["分发层 DISPATCH"]
+    direction TB
+    D1["公众号"]
+    D2["小红书"]
+    D3["X"]
+    D4["视频号"]
+  end
+
+  subgraph L5["WEB 控制台 CONSOLE"]
+    direction TB
+    W1["五专区看板"]
+    W2["时间轴 / 手动触发"]
+    W3["数据健康与 stale 标记"]
+  end
+
+  STORE[("快照存储<br/>raw / std / report / snapshots")]
+
+  S1 --> E1
+  S2 --> E1
+  S3 --> E1
+  S4 --> E2
+  E1 --> E3
+  E2 --> E3
+  E3 --> E4
+  E1 -.-> STORE
+  E4 --> STORE
+  E4 --> R1
+  E4 --> R2
+  E4 --> R3
+  R1 --> D1
+  R2 --> D2
+  R2 --> D3
+  R3 --> D1
+  R1 --> D4
+  STORE --> W1
+  W2 --> E4
+  W3 --> E1
+</script>
+
+<script type="text/plain" id="src2">timeline
+    title 交易日四时段自动化时间轴
+    section 盘前 0730-0830
+        0730 : 隔夜外盘拉取 美股 费半 A50夜盘
+             : 特朗普事件夜盘扫描
+        0750 : 港股ADR 与 A-H 溢价计算
+        0810 : 涨停池复盘 + 龙虎榜昨日榜
+        0825 : pre_market 报告定稿
+        0830 : 推送 公众号 小程序 Web
+    section 早盘 0925-1000
+        0920 : 集合竞价快照 两轮
+        0930 : 首板 与 量比榜 实时扫描
+        0945 : open_bell 首版发布
+        1000 : open_bell 定版 主线确认
+    section 午盘 1135
+        1130 : 上午收盘快照
+        1135 : midday 简报 资金流 板块强弱
+        1200 : 分发 小红书 X 短版
+    section 晚间 1800
+        1505 : 收盘快照 涨停池全天
+        1700 : 龙虎榜 与 北向 日频数据到位
+        1800 : close_review 复盘 次日策略
+        1830 : 全渠道分发 + 次日任务派发
+</script>
+
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  htmlLabels: false,
+  flowchart: { htmlLabels: false, curve: 'basis' },
+  themeVariables: {
+    fontFamily: 'system-ui, "Microsoft YaHei", sans-serif',
+    primaryColor: '#ffffff', primaryBorderColor: '#2d3142', primaryTextColor: '#2d3142',
+    lineColor: '#4f5d75', secondaryColor: '#ececec', tertiaryColor: '#f5f5f5',
+    clusterBkg: 'rgba(45,49,66,0.03)', clusterBorder: 'rgba(45,49,66,0.15)', fontSize: '14px'
+  }
+});
+const errs = [];
+for (const [id, out, xmlId] of [['src1', 'out1', 'xml1'], ['src2', 'out2', 'xml2']]) {
+  const src = document.getElementById(id).textContent;
+  try {
+    await mermaid.parse(src);
+    const { svg } = await mermaid.render('m-' + id, src);
+    document.getElementById(out).innerHTML = svg;
+    const el = document.querySelector('#out' + (id === 'src1' ? '1' : '2') + ' svg');
+    if (el) {
+      el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      document.getElementById(xmlId).textContent = new XMLSerializer().serializeToString(el);
+    }
+  } catch (e) {
+    errs.push(id + ': ' + (e && e.message ? e.message : String(e)));
+    document.getElementById(out).textContent = 'PARSE ERROR';
+  }
+}
+document.getElementById('err').textContent = errs.length ? errs.join('\n') : 'OK: both diagrams parsed and rendered.';
+</script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+{
+  "trade_date": "2026-12-10",
+  "offline": false,
+  "generated_at": "2026-12-10T04:45:55+08:00",
+  "stages": {
+    "premarket": {
+      "status": "degraded",
+      "ms": 168,
+      "error": null,
+      "render_ms": 759,
+      "md_bytes": 39149,
+      "md_chars": 20018,
+      "slots_total": 5,
+      "rendered_slots": 5,
+      "folded_slots": 0,
+      "degraded_slots": 0,
+      "failed_slots": 0,
+      "skipped_slots": 0,
+      "slots_in_md": 5,
+      "stale": true,
+      "low_confidence": true,
+      "paths": {
+        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.md",
+        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.json",
+        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.html"
+      }
+    },
+    "scan": {
+      "status": "ok",
+      "ms": 109,
+      "error": null,
+      "render_ms": 672,
+      "md_bytes": 37316,
+      "md_chars": 18805,
+      "slots_total": 5,
+      "rendered_slots": 5,
+      "folded_slots": 0,
+      "degraded_slots": 0,
+      "failed_slots": 0,
+      "skipped_slots": 0,
+      "slots_in_md": 5,
+      "stale": false,
+      "low_confidence": false,
+      "paths": {
+        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.md",
+        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.json",
+        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.html"
+      }
+    },
+    "midday": {
+      "status": "degraded",
+      "ms": 93,
+      "error": null,
+      "render_ms": 512,
+      "md_bytes": 21113,
+      "md_chars": 10365,
+      "slots_total": 5,
+      "rendered_slots": 3,
+      "folded_slots": 2,
+      "degraded_slots": 0,
+      "failed_slots": 0,
+      "skipped_slots": 0,
+      "slots_in_md": 5,
+      "stale": true,
+      "low_confidence": true,
+      "paths": {
+        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.md",
+        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.json",
+        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.html"
+      }
+    },
+    "evening": {
+      "status": "degraded",
+      "ms": 122,
+      "error": null,
+      "render_ms": 533,
+      "md_bytes": 48963,
+      "md_chars": 25082,
+      "slots_total": 5,
+      "rendered_slots": 5,
+      "folded_slots": 0,
+      "degraded_slots": 0,
+      "failed_slots": 0,
+      "skipped_slots": 0,
+      "slots_in_md": 5,
+      "stale": true,
+      "low_confidence": true,
+      "paths": {
+        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.md",
+        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.json",
+        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.html"
+      }
+    },
+    "linkage": {
+      "status": "ok",
+      "ms": 1,
+      "error": null
+    }
+  },
+  "gates": {},
+  "archive": {
+    "status": "ok",
+    "archived_at": "2026-12-10T04:48:58+08:00",
+    "std": {
+      "quote": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\quote.jsonl",
+        "lines": 5582
+      },
+      "limit_up_pool": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\limit_up_pool.jsonl",
+        "lines": 53
+      },
+      "lhb": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\lhb.jsonl",
+        "lines": 59
+      },
+      "sector_flow": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\sector_flow.jsonl",
+        "lines": 100
+      },
+      "stock_flow": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\stock_flow.jsonl",
+        "lines": 89
+      },
+      "hk_quote": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\hk_quote.jsonl",
+        "lines": 13
+      },
+      "southbound": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\southbound.jsonl",
+        "lines": 5
+      },
+      "index_global": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\index_global.jsonl",
+        "lines": 6
+      },
+      "index_cn": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\index_cn.jsonl",
+        "lines": 3
+      },
+      "news": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\news.jsonl",
+        "lines": 87
+      },
+      "event_trump": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\event_trump.jsonl",
+        "lines": 40
+      },
+      "event_ai": {
+        "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\event_ai.jsonl",
+        "lines": 33
+      }
+    },
+    "std_lines": 6070,
+    "bt": {
+      "path": "D:\\自动化任务\\yf-finance-hub\\data\\bt\\2026-12-10.csv",
+      "rows": 5582
+    },
+    "bt_rows": 5582,
+    "bt_meta": {
+      "rows": 5582,
+      "adjust_source": "none_snapshot_only",
+      "delisted_judgement": "null（需上市状态表，未接入）",
+      "note": "复权与剔除判断只在本表固化，下游不得各算一套"
+    },
+    "snapshot": {
+      "path": "D:\\自动化任务\\yf-finance-hub\\data\\snapshots\\2026-12-10\\0448.json",
+      "codes": 3,
+      "watch": 3,
+      "bytes": 946
+    },
+    "snapshot_codes": 3,
+    "watch_codes": 3,
+    "notes": [
+      "bt 表已固化「无复权快照」口径（adjust_source=none_snapshot_only）",
+      "is_delisted 需上市状态表，当前 null，不用 False 冒充"
+    ]
+  },
+  "slots": [
+    {
+      "stage": "premarket",
+      "slot": "01",
+      "code": "ZA-PM",
+      "state": "rendered",
+      "template": "premarket.md",
+      "chars": 4708
+    },
+    {
+      "stage": "premarket",
+      "slot": "02",
+      "code": "ZH-PM",
+      "state": "rendered",
+      "template": "hk_brief.md",
+      "chars": 2935
+    },
+    {
+      "stage": "premarket",
+      "slot": "03",
+      "code": "ZT-PM",
+      "state": "rendered",
+      "template": "trumplive.md",
+      "chars": 4371
+    },
+    {
+      "stage": "premarket",
+      "slot": "04",
+      "code": "ZI-PM",
+      "state": "rendered",
+      "template": "ai_radar.md",
+      "chars": 4027
+    },
+    {
+      "stage": "premarket",
+      "slot": "05",
+      "code": "ZM-PM",
+      "state": "rendered",
+      "template": "moneyflow.md",
+      "chars": 3327
+    },
+    {
+      "stage": "scan",
+      "slot": "06",
+      "code": "ZA-OB",
+      "state": "rendered",
+      "template": "limitup_scan.md",
+      "chars": 14687
+    },
+    {
+      "stage": "scan",
+      "slot": "07",
+      "code": "ZH-OB",
+      "state": "rendered",
+      "template": "hk_brief.md",
+      "chars": 2935
+    },
+    {
+      "stage": "scan",
+      "slot": "08",
+      "code": "ZT-OB",
+      "state": "rendered",
+      "template": "trumplive.md",
+      "chars": 4371
+    },
+    {
+      "stage": "scan",
+      "slot": "09",
+      "code": "ZI-OB",
+      "state": "rendered",
+      "template": "ai_radar.md",
+      "chars": 4027
+    },
+    {
+      "stage": "scan",
+      "slot": "10",
+      "code": "ZM-OB",
+      "state": "rendered",
+      "template": "moneyflow.md",
+      "chars": 3327
+    },
+    {
+      "stage": "midday",
+      "slot": "11",
+      "code": "ZA-MD",
+      "state": "rendered",
+      "template": "midday.md",
+      "chars": 3459
+    },
+    {
+      "stage": "midday",
+      "slot": "12",
+      "code": "ZH-MD",
+      "state": "rendered",
+      "template": "hk_brief.md",
+      "chars": 2935
+    },
+    {
+      "stage": "midday",
+      "slot": "13",
+      "code": "ZT-MD",
+      "state": "folded",
+      "merge_into": "位11",
+      "reason": "静默承接位，内容并入 位11"
+    },
+    {
+      "stage": "midday",
+      "slot": "14",
+      "code": "ZI-MD",
+      "state": "folded",
+      "merge_into": "位15",
+      "reason": "静默承接位，内容并入 位15"
+    },
+    {
+      "stage": "midday",
+      "slot": "15",
+      "code": "ZM-MD",
+      "state": "rendered",
+      "template": "moneyflow.md",
+      "chars": 3327
+    },
+    {
+      "stage": "evening",
+      "slot": "16",
+      "code": "ZA-CR",
+      "state": "rendered",
+      "template": "evening_review.md",
+      "chars": 9769
+    },
+    {
+      "stage": "evening",
+      "slot": "17",
+      "code": "ZH-CR",
+      "state": "rendered",
+      "template": "hk_brief.md",
+      "chars": 2935
+    },
+    {
+      "stage": "evening",
+      "slot": "18",
+      "code": "ZT-CR",
+      "state": "rendered",
+      "template": "trumplive.md",
+      "chars": 4371
+    },
+    {
+      "stage": "evening",
+      "slot": "19",
+      "code": "ZI-CR",
+      "state": "rendered",
+      "template": "ai_radar.md",
+      "chars": 4027
+    },
+    {
+      "stage": "evening",
+      "slot": "20",
+      "code": "ZM-CR",
+      "state": "rendered",
+      "template": "moneyflow.md",
+      "chars": 3327
+    }
+  ],
+  "issues": [],
+  "context": {
+    "ms": 178931,
+    "kinds": 12,
+    "gaps": 3,
+    "stale_inputs": [
+      "quote",
+      "sector_flow",
+      "stock_flow",
+      "lhb",
+      "news"
+    ],
+    "fixture_kinds": [
+      "lhb"
+    ]
+  },
+  "linkage": {
+    "signals": 19
+  },
+  "web": {
+    "dashboard": "D:\\自动化任务\\yf-finance-hub\\web\\data\\dashboard.json",
+    "day_json": "D:\\自动化任务\\yf-finance-hub\\web\\data\\day-2026-12-10.json",
+    "day_js": "D:\\自动化任务\\yf-finance-hub\\web\\data\\day-2026-12-10.js",
+    "manifest": "D:\\自动化任务\\yf-finance-hub\\web\\data\\manifest.json",
+    "bytes": 2068285,
+    "x_series_points": 12
+  },
+  "summary": {
+    "slots_total": 20,
+    "required_total": 14,
+    "valid_required": 14,
+    "rendered_slots": 18,
+    "folded_slots": 2,
+    "degraded_slots": 0,
+    "failed_slots": 0,
+    "skipped_slots": 0,
+    "stages_degraded": [
+      "premarket",
+      "midday",
+      "evening"
+    ],
+    "stages_failed": [],
+    "stale_inputs": [
+      "quote",
+      "sector_flow",
+      "stock_flow",
+      "lhb",
+      "news"
+    ],
+    "issues": 0
+  },
+  "finished_at": "2026-12-10T04:48:58+08:00"
+}

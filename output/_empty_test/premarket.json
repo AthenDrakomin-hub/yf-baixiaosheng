@@ -1,0 +1,430 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "report",
+  "zone": "a_share",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043810-a_share-report-01",
+  "data_as_of": "2026-12-10T04:38:10+08:00",
+  "produced_at": "2026-12-10T04:38:10+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine",
+    "endpoint": "",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 1,
+  "records": [
+    {
+      "report_id": "a_share-premarket-20261209",
+      "report_type": "premarket",
+      "version": 1,
+      "title": "盘前｜均衡档，主线待确认",
+      "subtitle": "隔夜纳指 未取到，恒生科技 未取到，昨日涨停 未取到 家",
+      "conclusion": "情绪温度 未取到（均衡），无标的通过筛选，建议观望。",
+      "key_points": [
+        "情绪温度 未取到：主力 None、两融 None、南向 None、涨停结构 None（cross_section_proxy）",
+        "赚钱效应 未取到：上涨 0 家 / 下跌 0 家，炸板率 未取到，最高连板 None",
+        "龙虎榜 0 只，机构净额 未取到，全榜净买 未取到",
+        "三市联动：divergent"
+      ],
+      "headline": [],
+      "sectors": [],
+      "picks": [],
+      "risks": [
+        {
+          "level": "high",
+          "type": "policy",
+          "text": "10Y 美债收益率缺失（数据源不可得），美联储路径无法定量判断，涉利率的板块结论只作方向提示"
+        },
+        {
+          "level": "medium",
+          "type": "liquidity",
+          "text": "市场系统性风险：指数与成交额同步走弱时，个股逻辑会失效"
+        }
+      ],
+      "money_signal": {
+        "temperature": null,
+        "state": "balanced",
+        "components": {
+          "main_net_5d": null,
+          "margin_ratio": null,
+          "southbound": null,
+          "limit_up_structure": null
+        },
+        "x_percentile_source": "cross_section_proxy",
+        "x_state_label": "均衡",
+        "x_detail": {
+          "main": {
+            "net_sum": null,
+            "amount_total": null,
+            "sectors": 0,
+            "caliber": "sector_top_n_sum",
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "margin": {
+            "margin_buy_ratio": null,
+            "percentile": null,
+            "source": null
+          },
+          "south": {
+            "south_net_hkd_bn": null,
+            "x_semantics": null,
+            "percentile": null,
+            "source": "cross_section_proxy"
+          },
+          "limit": {
+            "parts": {
+              "max_consecutive": null,
+              "broken_rate": null,
+              "limit_up_count": null
+            },
+            "raw": {
+              "max_consecutive": null,
+              "broken_rate": null,
+              "limit_up_count": null
+            },
+            "percentile": null,
+            "source": "cross_section_proxy"
+          }
+        },
+        "x_weights": {}
+      },
+      "watchlist": [
+        {
+          "time": "2026-12-09T09:25:00+08:00",
+          "item": "集合竞价量能与高开幅度",
+          "why": "验证昨日封板资金是否愿意继续接力"
+        },
+        {
+          "time": "2026-12-09T10:00:00+08:00",
+          "item": "首板晋级二板数量",
+          "why": "判断接力资金强弱"
+        },
+        {
+          "time": "2026-12-09T21:30:00+08:00",
+          "item": "美债 10Y 与美元指数",
+          "why": "10Y 数据源缺失，只能通过新闻口径跟踪利率方向"
+        }
+      ],
+      "data_gaps": [
+        {
+          "field": "quote.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "limit_up_pool.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "sector_flow.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "stock_flow.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "lhb.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "hk_quote.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "southbound.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "index_global.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "index_cn.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "news.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "event_trump.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "event_ai.all",
+          "reason": "全部源失败，走降级",
+          "impact": "该块无数据",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "metric.breadth_score",
+          "reason": "涨跌家数或涨停占比不可得",
+          "impact": "赚钱效应刻度留空",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "limit_up_pool.summary.broken_count",
+          "reason": "炸板池不可得",
+          "impact": "炸板率留空，不用 0 冒充",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "fund_flow.main.stock",
+          "reason": "个股主力净额不可得",
+          "impact": "个股资金确认缺失",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "hk_quote.ah_premium_pct",
+          "reason": "A-H 溢价需三源同时点对齐且 A 股价格可得",
+          "impact": "A-H 联动只做方向提示",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "hk_quote.index.HSTECH",
+          "reason": "恒生科技指数不可得",
+          "impact": "港股走势条缺一条",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "quote.US10Y.yield_pct",
+          "reason": "10Y 收益率无可用免费源",
+          "impact": "TRUMP-FED 规则降级为「利率方向不明」",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "板块主力净额或成交额缺失",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "两融未接入或当日无数据（T+1 口径）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "南向净买入缺失",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.main 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.margin 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.south 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "temperature.limit 分量缺失（权重已按剩余项归一化）",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        },
+        {
+          "field": "温度分位：历史样本不足（需 ≥20 交易日，目标 250 日），当前用横截面代理",
+          "reason": "情绪温度分量缺失，权重已按剩余项归一化",
+          "since": "2026-12-09"
+        }
+      ],
+      "source_refs": [
+        {
+          "entity": "quote",
+          "batch_id": "20261210-043810-a_share-quote-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "quote",
+          "x_origin": "none"
+        },
+        {
+          "entity": "limit_up_pool",
+          "batch_id": "20261210-043810-a_share-limit_up_pool-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "limit_up_pool",
+          "x_origin": "none"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-043810-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "sector_flow",
+          "x_origin": "none"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-043810-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "stock_flow",
+          "x_origin": "none"
+        },
+        {
+          "entity": "lhb",
+          "batch_id": "20261210-043810-a_share-lhb-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "lhb",
+          "x_origin": "none"
+        },
+        {
+          "entity": "hk_quote",
+          "batch_id": "20261210-043810-hk_stock-hk_quote-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "hk_quote",
+          "x_origin": "none"
+        },
+        {
+          "entity": "fund_flow",
+          "batch_id": "20261210-043810-money_flow-fund_flow-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "southbound",
+          "x_origin": "none"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-043810-trump-quote-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "index_global",
+          "x_origin": "none"
+        },
+        {
+          "entity": "quote",
+          "batch_id": "20261210-043810-a_share-quote-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "index_cn",
+          "x_origin": "none"
+        },
+        {
+          "entity": "news_stream",
+          "batch_id": "20261210-043810-mixed-news_stream-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "news",
+          "x_origin": "none"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-043810-trump-event-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "event_trump",
+          "x_origin": "none"
+        },
+        {
+          "entity": "event",
+          "batch_id": "20261210-043810-ai-event-01",
+          "data_as_of": "2026-12-10T04:38:10+08:00",
+          "x_kind": "event_ai",
+          "x_origin": "none"
+        }
+      ],
+      "published_at": "2026-12-10T04:38:10+08:00",
+      "disclaimer": "",
+      "rendered": {},
+      "x_fix_actions": [],
+      "x_validation": {
+        "ok": true,
+        "checks": [],
+        "errors": 0
+      },
+      "x_scan_summary": {
+        "candidates": 0,
+        "excluded": 0,
+        "passed": 0,
+        "below_min_score": 0,
+        "top_n": 10,
+        "min_score": 50.0,
+        "state": "balanced",
+        "blocked_tags": [],
+        "weights": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "rules_version": 1
+      },
+      "x_link_state": "divergent",
+      "x_temperature": {
+        "temperature": null,
+        "state": "balanced",
+        "components": {
+          "main": null,
+          "margin": null,
+          "south": null,
+          "limit": null
+        },
+        "x_percentile_source": "cross_section_proxy",
+        "weights_effective": {}
+      }
+    }
+  ],
+  "x_engine": "premarket",
+  "x_offline": true,
+  "x_temperature_detail": {
+    "main": {
+      "net_sum": null,
+      "amount_total": null,
+      "sectors": 0,
+      "caliber": "sector_top_n_sum",
+      "percentile": null,
+      "source": "cross_section_proxy"
+    },
+    "margin": {
+      "margin_buy_ratio": null,
+      "percentile": null,
+      "source": null
+    },
+    "south": {
+      "south_net_hkd_bn": null,
+      "x_semantics": null,
+      "percentile": null,
+      "source": "cross_section_proxy"
+    },
+    "limit": {
+      "parts": {
+        "max_consecutive": null,
+        "broken_rate": null,
+        "limit_up_count": null
+      },
+      "raw": {
+        "max_consecutive": null,
+        "broken_rate": null,
+        "limit_up_count": null
+      },
+      "percentile": null,
+      "source": "cross_section_proxy"
+    }
+  }
+}

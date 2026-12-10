@@ -1,0 +1,666 @@
+{
+  "trade_date": "2026-12-10",
+  "stage": "scan",
+  "generated_at": "2026-12-10T10:35:12+08:00",
+  "offline": false,
+  "stale": false,
+  "x_inputs_stale": null,
+  "x_stale_ratio": null,
+  "envelope": {
+    "schema_version": "1.0.0",
+    "entity": "scan",
+    "zone": "a_share",
+    "trade_date": "2026-12-10",
+    "batch_id": "20261210-103511-a_share-scan-01",
+    "data_as_of": "2026-12-10T10:33:05+08:00",
+    "produced_at": "2026-12-10T10:35:11+08:00",
+    "stale": false,
+    "source": {
+      "name": "engine.scanner",
+      "endpoint": "scoring.yaml",
+      "fallback_used": false,
+      "http_status": null,
+      "latency_ms": null
+    },
+    "count": 10,
+    "records": [
+      {
+        "code": "002467",
+        "market": "SZ",
+        "name": "二六三",
+        "industry": "通信服务",
+        "price": 5.58,
+        "change_pct": 10.06,
+        "vol_ratio": 11.47,
+        "turnover_rate": 15.24,
+        "seal_amount": 190984896.0,
+        "seal_ratio": 2.5,
+        "consecutive_days": 3,
+        "first_seal_time": "10:03:51",
+        "seal_minutes": 33,
+        "broken_count": 0,
+        "float_mv": 7632300474.72,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": 17,
+          "limit_up_count": 3,
+          "max_consecutive": 3,
+          "sector_net_amount": 702715744.0
+        },
+        "risk_tags": [],
+        "score": 92.22,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 88.75,
+          "consecutive": 95.0,
+          "sector_heat": 90.62,
+          "turnover_rate": 81.9,
+          "lhb_quality": null,
+          "seal_time": 87.2,
+          "change_pct": 99.33
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "量比 11.47、涨幅 10.06%",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 1
+      },
+      {
+        "code": "603316",
+        "market": "SH",
+        "name": "诚邦股份",
+        "industry": "半导体",
+        "price": 12.46,
+        "change_pct": 9.97,
+        "vol_ratio": 18.82,
+        "turnover_rate": 15.78,
+        "seal_amount": 88110890.0,
+        "seal_ratio": 2.68,
+        "consecutive_days": 3,
+        "first_seal_time": "09:30:10",
+        "seal_minutes": 0,
+        "broken_count": 2,
+        "float_mv": 3292729440.0,
+        "lhb": {
+          "on_list": true,
+          "institution_net": 0.0,
+          "seat_agreement": 5,
+          "net_buy": 54504657.0,
+          "seat_count": 10
+        },
+        "sector": {
+          "rank": 7,
+          "limit_up_count": 2,
+          "max_consecutive": 3,
+          "sector_net_amount": 1165319424.0
+        },
+        "risk_tags": [
+          "一字板难接力"
+        ],
+        "score": 91.04,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 90.1,
+          "consecutive": 95.0,
+          "sector_heat": 89.12,
+          "turnover_rate": 80.55,
+          "lhb_quality": 74.69,
+          "seal_time": 100.0,
+          "change_pct": 97.83
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [],
+        "reason": "量比 18.82、09:30:10 首封；风险：一字板难接力",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 2
+      },
+      {
+        "code": "600749",
+        "market": "SH",
+        "name": "西藏旅游",
+        "industry": "旅游及景",
+        "price": 12.91,
+        "change_pct": 9.97,
+        "vol_ratio": 12.16,
+        "turnover_rate": 10.5,
+        "seal_amount": 64579693.0,
+        "seal_ratio": 2.2,
+        "consecutive_days": 2,
+        "first_seal_time": "09:52:13",
+        "seal_minutes": 22,
+        "broken_count": 1,
+        "float_mv": 2930124824.4700003,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": null,
+          "limit_up_count": 4,
+          "max_consecutive": 2,
+          "sector_net_amount": null
+        },
+        "risk_tags": [
+          "流通盘偏小"
+        ],
+        "score": 89.8,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 86.5,
+          "consecutive": 80.0,
+          "sector_heat": 87.95,
+          "turnover_rate": 86.79,
+          "lhb_quality": null,
+          "seal_time": 90.13,
+          "change_pct": 97.83
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "量比 12.16、涨幅 9.97%；风险：流通盘偏小",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 3
+      },
+      {
+        "code": "000978",
+        "market": "SZ",
+        "name": "桂林旅游",
+        "industry": "旅游及景",
+        "price": 6.79,
+        "change_pct": 10.05,
+        "vol_ratio": 8.88,
+        "turnover_rate": 14.27,
+        "seal_amount": 154065100.0,
+        "seal_ratio": 4.85,
+        "consecutive_days": 1,
+        "first_seal_time": "09:49:45",
+        "seal_minutes": 19,
+        "broken_count": 2,
+        "float_mv": 3178545412.77,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": null,
+          "limit_up_count": 4,
+          "max_consecutive": 2,
+          "sector_net_amount": null
+        },
+        "risk_tags": [],
+        "score": 89.17,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 100.0,
+          "consecutive": 60.0,
+          "sector_heat": 87.95,
+          "turnover_rate": 84.33,
+          "lhb_quality": null,
+          "seal_time": 90.93,
+          "change_pct": 99.17
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "量比 8.88、封单占流通市值 4.85%",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 4
+      },
+      {
+        "code": "688797",
+        "market": "SH",
+        "name": "臻宝科技",
+        "industry": "半导体",
+        "price": 212.16,
+        "change_pct": 20.0,
+        "vol_ratio": 8.14,
+        "turnover_rate": 17.33,
+        "seal_amount": 527919637.0,
+        "seal_ratio": 8.52,
+        "consecutive_days": 1,
+        "first_seal_time": "10:29:53",
+        "seal_minutes": 59,
+        "broken_count": 0,
+        "float_mv": 6193522807.68,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": 7,
+          "limit_up_count": 2,
+          "max_consecutive": 3,
+          "sector_net_amount": 1165319424.0
+        },
+        "risk_tags": [],
+        "score": 87.66,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 100.0,
+          "consecutive": 60.0,
+          "sector_heat": 89.12,
+          "turnover_rate": 76.67,
+          "lhb_quality": null,
+          "seal_time": 80.27,
+          "change_pct": 100.0
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "量比 8.14、封单占流通市值 8.52%",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 5
+      },
+      {
+        "code": "000888",
+        "market": "SZ",
+        "name": "峨眉山Ａ",
+        "industry": "旅游及景",
+        "price": 13.11,
+        "change_pct": 9.98,
+        "vol_ratio": 4.31,
+        "turnover_rate": 8.85,
+        "seal_amount": 243864812.0,
+        "seal_ratio": 3.53,
+        "consecutive_days": 2,
+        "first_seal_time": "09:32:15",
+        "seal_minutes": 2,
+        "broken_count": 0,
+        "float_mv": 6907830767.219999,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": null,
+          "limit_up_count": 4,
+          "max_consecutive": 2,
+          "sector_net_amount": null
+        },
+        "risk_tags": [
+          "一字板难接力"
+        ],
+        "score": 86.14,
+        "components": {
+          "vol_ratio": 76.38,
+          "seal_ratio": 96.47,
+          "consecutive": 80.0,
+          "sector_heat": 87.95,
+          "turnover_rate": 83.25,
+          "lhb_quality": null,
+          "seal_time": 98.93,
+          "change_pct": 98.0
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "09:32:15 首封、涨幅 9.98%；风险：一字板难接力",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 6
+      },
+      {
+        "code": "000721",
+        "market": "SZ",
+        "name": "西安饮食",
+        "industry": "酒店餐饮",
+        "price": 8.31,
+        "change_pct": 10.07,
+        "vol_ratio": 7.67,
+        "turnover_rate": 12.53,
+        "seal_amount": 259077870.0,
+        "seal_ratio": 6.08,
+        "consecutive_days": 4,
+        "first_seal_time": "09:31:12",
+        "seal_minutes": 1,
+        "broken_count": 0,
+        "float_mv": 4257714159.48,
+        "lhb": {
+          "on_list": true,
+          "institution_net": 0.0,
+          "seat_agreement": 4,
+          "net_buy": 41118316.4,
+          "seat_count": 8
+        },
+        "sector": {
+          "rank": 87,
+          "limit_up_count": 1,
+          "max_consecutive": 4,
+          "sector_net_amount": 95280112.0
+        },
+        "risk_tags": [
+          "高位连板",
+          "一字板难接力"
+        ],
+        "score": 84.87,
+        "components": {
+          "vol_ratio": 98.35,
+          "seal_ratio": 100.0,
+          "consecutive": 70.0,
+          "sector_heat": 53.51,
+          "turnover_rate": 88.67,
+          "lhb_quality": 73.53,
+          "seal_time": 99.47,
+          "change_pct": 99.5
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [],
+        "reason": "封单占流通市值 6.08%、涨幅 10.07%；风险：高位连板、一字板难接力",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 7
+      },
+      {
+        "code": "002354",
+        "market": "SZ",
+        "name": "天娱数科",
+        "industry": "广告营销",
+        "price": 7.14,
+        "change_pct": 10.02,
+        "vol_ratio": 6.88,
+        "turnover_rate": 14.51,
+        "seal_amount": 1033554662.0,
+        "seal_ratio": 8.9,
+        "consecutive_days": 1,
+        "first_seal_time": "10:02:33",
+        "seal_minutes": 32,
+        "broken_count": 1,
+        "float_mv": 11616735582.06,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": 18,
+          "limit_up_count": 1,
+          "max_consecutive": 1,
+          "sector_net_amount": 687926304.0
+        },
+        "risk_tags": [],
+        "score": 83.63,
+        "components": {
+          "vol_ratio": 94.4,
+          "seal_ratio": 100.0,
+          "consecutive": 60.0,
+          "sector_heat": 63.26,
+          "turnover_rate": 83.72,
+          "lhb_quality": null,
+          "seal_time": 87.47,
+          "change_pct": 98.67
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "封单占流通市值 8.90%、涨幅 10.02%",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 8
+      },
+      {
+        "code": "000799",
+        "market": "SZ",
+        "name": "酒鬼酒",
+        "industry": "白酒Ⅱ",
+        "price": 35.04,
+        "change_pct": 10.02,
+        "vol_ratio": 7.25,
+        "turnover_rate": 5.02,
+        "seal_amount": 343991148.0,
+        "seal_ratio": 3.02,
+        "consecutive_days": 1,
+        "first_seal_time": "10:18:27",
+        "seal_minutes": 48,
+        "broken_count": 0,
+        "float_mv": 11384409451.199999,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": 15,
+          "limit_up_count": 2,
+          "max_consecutive": 1,
+          "sector_net_amount": 874573344.0
+        },
+        "risk_tags": [],
+        "score": 82.97,
+        "components": {
+          "vol_ratio": 96.25,
+          "seal_ratio": 92.65,
+          "consecutive": 60.0,
+          "sector_heat": 74.85,
+          "turnover_rate": 75.04,
+          "lhb_quality": null,
+          "seal_time": 83.2,
+          "change_pct": 98.67
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "涨幅 10.02%、量比 7.25",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 9
+      },
+      {
+        "code": "603191",
+        "market": "SH",
+        "name": "望变电气",
+        "industry": "电网设备",
+        "price": 11.18,
+        "change_pct": 10.04,
+        "vol_ratio": 8.05,
+        "turnover_rate": 3.58,
+        "seal_amount": 122081340.0,
+        "seal_ratio": 3.31,
+        "consecutive_days": 1,
+        "first_seal_time": "09:39:52",
+        "seal_minutes": 9,
+        "broken_count": 1,
+        "float_mv": 3689004664.02,
+        "lhb": {
+          "on_list": false
+        },
+        "sector": {
+          "rank": 32,
+          "limit_up_count": 1,
+          "max_consecutive": 1,
+          "sector_net_amount": 367123712.0
+        },
+        "risk_tags": [],
+        "score": 81.04,
+        "components": {
+          "vol_ratio": 100.0,
+          "seal_ratio": 94.83,
+          "consecutive": 60.0,
+          "sector_heat": 56.65,
+          "turnover_rate": 65.53,
+          "lhb_quality": null,
+          "seal_time": 95.2,
+          "change_pct": 99.0
+        },
+        "weights_used": {
+          "vol_ratio": 22.0,
+          "seal_ratio": 18.0,
+          "consecutive": 14.0,
+          "sector_heat": 14.0,
+          "turnover_rate": 12.0,
+          "lhb_quality": 10.0,
+          "seal_time": 6.0,
+          "change_pct": 4.0
+        },
+        "missing_components": [
+          "lhb_quality"
+        ],
+        "reason": "量比 8.05、涨幅 10.04%",
+        "excluded": false,
+        "exclude_reason": null,
+        "rank": 10
+      }
+    ],
+    "x_summary": {
+      "candidates": 43,
+      "excluded": 2,
+      "passed": 41,
+      "below_min_score": 0,
+      "top_n": 10,
+      "min_score": 50.0,
+      "state": "balanced",
+      "blocked_tags": [],
+      "weights": {
+        "vol_ratio": 22.0,
+        "seal_ratio": 18.0,
+        "consecutive": 14.0,
+        "sector_heat": 14.0,
+        "turnover_rate": 12.0,
+        "lhb_quality": 10.0,
+        "seal_time": 6.0,
+        "change_pct": 4.0
+      },
+      "rules_version": 1
+    },
+    "x_engine": "scanner",
+    "x_contract_note": "entity=scan 是 §8 扩展类型；进入 report 前转成 picks[]"
+  },
+  "slots": [
+    {
+      "slot": "06",
+      "code": "ZA-OB",
+      "state": "rendered",
+      "template": "limitup_scan.md",
+      "chars": 14596
+    },
+    {
+      "slot": "07",
+      "code": "ZH-OB",
+      "state": "rendered",
+      "template": "hk_brief.md",
+      "chars": 2851
+    },
+    {
+      "slot": "08",
+      "code": "ZT-OB",
+      "state": "rendered",
+      "template": "trumplive.md",
+      "chars": 4875
+    },
+    {
+      "slot": "09",
+      "code": "ZI-OB",
+      "state": "rendered",
+      "template": "ai_radar.md",
+      "chars": 3756
+    },
+    {
+      "slot": "10",
+      "code": "ZM-OB",
+      "state": "rendered",
+      "template": "moneyflow.md",
+      "chars": 3315
+    }
+  ],
+  "slot_stats": {
+    "slots_total": 5,
+    "rendered": 5,
+    "folded": 0,
+    "degraded": 0,
+    "failed": 0,
+    "skipped": 0,
+    "slots_in_md": 5
+  },
+  "rendered_paths": {
+    "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.md",
+    "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.html",
+    "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.json"
+  }
+}

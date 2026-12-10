@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "entity": "scan",
+  "zone": "a_share",
+  "trade_date": "2026-12-09",
+  "batch_id": "20261210-043810-a_share-scan-01",
+  "data_as_of": "2026-12-10T04:38:10+08:00",
+  "produced_at": "2026-12-10T04:38:10+08:00",
+  "stale": false,
+  "source": {
+    "name": "engine.scanner",
+    "endpoint": "scoring.yaml",
+    "fallback_used": false,
+    "http_status": null,
+    "latency_ms": null
+  },
+  "count": 0,
+  "records": [],
+  "x_summary": {
+    "candidates": 0,
+    "excluded": 0,
+    "passed": 0,
+    "below_min_score": 0,
+    "top_n": 10,
+    "min_score": 50.0,
+    "state": "balanced",
+    "blocked_tags": [],
+    "weights": {
+      "vol_ratio": 22.0,
+      "seal_ratio": 18.0,
+      "consecutive": 14.0,
+      "sector_heat": 14.0,
+      "turnover_rate": 12.0,
+      "lhb_quality": 10.0,
+      "seal_time": 6.0,
+      "change_pct": 4.0
+    },
+    "rules_version": 1
+  },
+  "x_engine": "scanner",
+  "x_contract_note": "entity=scan 是 §8 扩展类型；进入 report 前转成 picks[]"
+}
