@@ -178,58 +178,129 @@ def _tencent_vol_ratios(codes: Sequence[str], batch: int = 60) -> dict[str, floa
     return out
 
 
-def build_auction(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
-    quotes = (d.get("quote") or {}).get("records") or []
-    # 量比优先用快照里的，没有就用腾讯补（竞价时点这一列必须真实，不能拿空值凑）
-    need = [str(r.get("code")) for r in quotes
-            if r.get("code") and _num(r.get("vol_ratio")) is None]
-    filled = _tencent_vol_ratios(need) if (need and live) else {}
+def _tencent_quotes(codes: Sequence[str], batch: int = 60) -> dict[str, dict]:
+    """批量取腾讯行情里的「量比 + 涨幅 + 现价」。
 
-    rows: list[dict] = []
-    for r in quotes:
-        chg = _num(r.get("change_pct"))
-        vr = _num(r.get("vol_ratio")) or filled.get(str(r.get("code") or ""))
-        name = str(r.get("name") or "").strip()
-        code = str(r.get("code") or "").strip()
-        if not name or not code or chg is None or vr is None:
+    量比排行榜没有现成的免费接口可用（东财 push2 502、新浪排行接口没有量比字段、
+    腾讯 rank 接口 400），只能自己按量比排序：先把全市场代码批量问一遍腾讯（60 只/次，
+    5582 只约 93 次请求，20—30 秒），再排序。这是唯一能拿到真实量比的路子。
+    """
+    out: dict[str, dict] = {}
+    if not codes:
+        return out
+    import urllib.request
+
+    for i in range(0, len(codes), batch):
+        chunk = list(codes[i:i + batch])
+        q = ",".join(("sh" if c.startswith(("6", "5", "9")) else "sz") + c for c in chunk)
+        url = "https://qt.gtimg.cn/q=" + q
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                "Referer": "https://gu.qq.com/"})
+            with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310
+                raw = resp.read().decode("gbk", "ignore")
+        except Exception:  # noqa: BLE001
             continue
-        if 3.0 <= chg <= 5.0:          # 老师的筛选口径：删掉 5% 以上、3% 以下
-            rows.append({"name": name, "code": code, "vr": vr, "chg": chg,
-                         "price": _num(r.get("price")), "amount": _num(r.get("amount"))})
-    rows.sort(key=lambda x: -x["vr"])
-    top = rows[:30]
-    pick = top[0] if top else None
+        for line in raw.split(";"):
+            f = line.split("~")
+            if len(f) < 50:
+                continue
+            code = f[2].strip()
+            vr, chg, price = _num(f[49]), _num(f[32]), _num(f[3])
+            if code and vr is not None and vr > 0:
+                out[code] = {"vr": vr, "chg": chg, "price": price, "name": f[1].strip()}
+    return out
+
+
+def build_auction(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
+    """竞价选股：严格按老师的四步漏斗。
+
+    步骤（顺序不能换）：
+      ① 量比排行，取前 30 只；
+      ② 剔除 ST、北交所、新股（首日 N / 次新 C）；
+      ③ 删掉涨幅 5% 以上、3% 以下的；
+      ④ 剩下的就是今天的选股结果，从中挑 1 只重点盯。
+    """
+    snap = _market_snapshot(date, live)
+    quotes = list(snap.get("quotes") or [])
+    if not quotes:
+        quotes = [{"code": r.get("code"), "name": r.get("name"), "board": r.get("board"),
+                   "change_pct": r.get("change_pct")}
+                  for r in ((d.get("quote") or {}).get("records") or [])]
+    codes = [str(q["code"]) for q in quotes if q.get("code")]
+    live_q = _tencent_quotes(codes) if (live and codes) else {}
+
+    merged: list[dict] = []
+    for q in quotes:
+        code = str(q.get("code") or "")
+        t = live_q.get(code) or {}
+        vr = t.get("vr") if t else _num(q.get("vol_ratio"))
+        chg = t.get("chg") if t else _num(q.get("change_pct"))
+        name = (t.get("name") if t else q.get("name")) or ""
+        if not code or vr is None or chg is None:
+            continue
+        merged.append({"code": code, "name": name, "vr": vr, "chg": chg,
+                       "board": q.get("board"), "price": t.get("price") or q.get("price")})
+
+    # ① 量比排行前 30
+    merged.sort(key=lambda x: -x["vr"])
+    top30 = merged[:30]
+
+    # ② 剔除 ST / 北交所 / 新股
+    kept: list[dict] = []
+    drop = {"ST": 0, "北交所": 0, "新股": 0}
+    for r in top30:
+        nm = (r["name"] or "").upper()
+        if r.get("board") == "st" or "ST" in nm or "退" in nm:
+            drop["ST"] += 1
+            continue
+        if r.get("board") == "bse" or r["code"].startswith(("4", "8", "920")):
+            drop["北交所"] += 1
+            continue
+        if nm.startswith(("N", "C")):
+            drop["新股"] += 1
+            continue
+        kept.append(r)
+
+    # ③ 涨幅 3%—5%
+    final = [r for r in kept if 3.0 <= r["chg"] <= 5.0]
+    pick = final[0] if final else None
 
     lines: list[str] = []
-    lines.append(f"**{date} 早盘集合竞价擒牛选股**\n")
-    lines.append("**四步照着做**：")
+    lines.append(f"{date} 早盘集合竞价擒牛选股\n")
+    lines.append("四步照着做：")
     lines.append("1. 打开看盘软件，输入 60，打开排行榜；")
-    lines.append("2. 点量比排行；")
-    lines.append("3. 选前 30 只加进新建板块，板块名用今天的日期；")
-    lines.append("4. 按涨幅排序，把涨幅 5% 以上和 3% 以下的删掉，剩下的就是今天的候选。\n")
+    lines.append("2. 点击量比排行；")
+    lines.append("3. 选择前 30 只个股；")
+    lines.append("4. 删除涨幅 5% 以上和 3% 以下的个股，再移除 ST、北交所、新股，剩下的就是今天的选股结果。\n")
 
-    if top:
-        lines.append(f"**今天筛完剩 {len(top)} 只**，量比从高到低是：")
-        for i, r in enumerate(top[:10], 1):
-            lines.append(f"{i}. {r['name']}（{r['code']}）量比 {r['vr']:.2f}，涨幅 {_fmt_pct(r['chg'])}")
-        if len(top) > 10:
-            lines.append(f"……后面还有 {len(top) - 10} 只，名单见文末。")
+    lines.append(
+        f"今天量比前 30 只里，剔除 ST {drop['ST']} 只、北交所 {drop['北交所']} 只、新股 {drop['新股']} 只，"
+        f"再去掉涨幅不在 3%—5% 的 {len(kept) - len(final)} 只，最后剩 {len(final)} 只。"
+    )
+    if final:
+        lines.append("")
+        for i, r in enumerate(final, 1):
+            lines.append(f"{i}. {r['name']}（{r['code']}）　量比 {r['vr']:.2f}　涨幅 {_fmt_pct(r['chg'])}")
     else:
-        lines.append("**今天筛完是 0 只**——量比和涨幅同时达标的没有，说明早盘资金没形成合力，这种日子不勉强做。")
+        lines.append("\n今天一只都没有剩下的——量比前列的票涨幅都跑到 5% 以上或者掉到 3% 以下，这种日子不勉强做。")
 
     if pick:
+        lines.append("")
+        lines.append(f"今天重点盯这 1 只：{pick['name']}（{pick['code']}）")
         lines.append(
-            f"\n**今天重点盯这 1 只：{pick['name']}（{pick['code']}）**\n"
-            f"量比 {pick['vr']:.2f} 是筛完这批里最高的，说明竞价阶段资金关注度最强；"
-            f"涨幅 {_fmt_pct(pick['chg'])} 还在可跟的区间里，没被抢到高位。"
-            f"开盘后看它能不能在 9:31—9:35 站稳均线，站住才跟，站不住就放过。"
-        )
-        lines.append("\n**为什么不选更高的**：涨幅超过 5% 的，追进去就是给别人抬轿；低于 3% 的，说明资金根本没兴趣。3%—5% 这个区间是量比和涨幅都还有空间的位置。")
-    lines.append(f"\n{DISCLAIMER}")
-    if len(top) > 10:
-        lines.append("\n---\n完整候选名单：")
-        for i, r in enumerate(top, 1):
-            lines.append(f"{i}. {r['name']}（{r['code']}）｜量比 {r['vr']:.2f}｜涨幅 {_fmt_pct(r['chg'])}")
+            f"它在这批里量比最高（{pick['vr']:.2f}），说明竞价阶段资金关注度最强；"
+            f"涨幅 {_fmt_pct(pick['chg'])} 还没被抢到高位，属于可跟的区间。"
+            f"开盘后看它能不能在 9:31—9:35 站稳均线，站住才跟，站不住就放过。")
+        lines.append("")
+        lines.append(
+            "为什么不要涨幅更高的：涨幅超过 5% 的，追进去就是给别人抬轿；低于 3% 的，说明资金根本没兴趣。"
+            "3%—5% 这个区间，是量比和涨幅都还有空间的位置。")
+
+    if drop["ST"] or drop["北交所"] or drop["新股"]:
+        lines.append("")
+        lines.append(f"（已按规则剔除：ST {drop['ST']} 只、北交所 {drop['北交所']} 只、新股 {drop['新股']} 只）")
     return "\n".join(lines)
 
 
@@ -523,6 +594,26 @@ def _split_events(events: Sequence[Mapping[str, Any]]) -> tuple[list, list]:
     return ai, tr
 
 
+def _load_policy(date: str, live: bool = True) -> dict:
+    """金流政策：优先读当天缓存，没有就现抓（外汇局/央行/金监总局/政府网/海关）。"""
+    p = ROOT / "data" / "cache" / "policy" / f"{date}.json"
+    if p.is_file():
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if d.get("records") or not live:
+                return d
+        except Exception:  # noqa: BLE001
+            pass
+    if not live:
+        return {}
+    try:
+        from yf.crawl.policy_crawl import fetch_policy
+
+        return fetch_policy()
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def build_topics(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
     events = (d.get("event") or {}).get("records") or []
     hk = (d.get("hk_quote") or {}).get("records") or []
@@ -556,24 +647,43 @@ def build_topics(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
     else:
         lines.append("今天没有高强度的特朗普相关事件。")
 
+    # 他的动作 → 市场先怎么动 → A 股怎么跟：老师讲课要的是这条链，不是单条新闻
+    ix = {str(r.get("name")): r for r in (d.get("x_index") or [])}
+    def _pct(name: str) -> str:
+        r = ix.get(name) or {}
+        v = _num(r.get("change_pct"))
+        return "—" if v is None else f"{v:+.2f}%"
+    semi = ""
+    for r in ((d.get("fund_flow") or {}).get("records") or []):
+        nm = str(r.get("scope_name") or "")
+        if "半导体" in nm:
+            amt = _num(r.get("net_amount"))
+            if amt is not None:
+                semi = f"；A 股半导体今天资金净{'流入' if amt > 0 else '流出'} {abs(amt) / 1e8:.1f} 亿"
+            break
+    lines.append(
+        f"\n隔夜反应：纳斯达克 {_pct('纳斯达克')}、标普500 {_pct('标普500')}、"
+        f"半导体 ETF（费半代理）{_pct('半导体ETF-iShares SOXX')}{semi}。"
+    )
+    lines.append(
+        "\n讲课可以带学生走这条链：他先放话 → 美股先反应 → 第二天 A 股同产业链跟不跟。"
+        "跟得上说明这条线是真的，跟不上说明只是情绪。"
+    )
+
     lines.append("\n## 四、金流政策（银行卡 / 港卡 / 黄金 / 取现）")
-    # 只认「政策类」命中：标题命中，或正文命中且同句出现监管机构/政策词；剔除行情噪音
-    flow_hits: list[Mapping[str, Any]] = []
-    for n in news:
-        title = str(n.get("title") or "")
-        body = str(n.get("content") or "")[:600]
-        if any(k in body for k in FLOW_NOISE) and not any(k in title for k in FLOW_KEYS):
-            continue
-        hit_title = any(k in title for k in FLOW_KEYS)
-        hit_policy = any(k in body for k in FLOW_KEYS) and any(k in body for k in FLOW_POLICY_WORDS)
-        if hit_title or hit_policy:
-            flow_hits.append(n)
-    if flow_hits:
-        for n in flow_hits[:3]:
-            lines.append(f"- {_short(n.get('title'), 60)}")
+    policy = _load_policy(date, live)
+    flow_items = policy.get("records") or []
+    if flow_items:
+        for r in flow_items[:3]:
+            lines.append(f"- {_short(r.get('title'), 62)}（{r.get('source_name')}）")
         lines.append("\n这类政策直接影响跨境资金和黄金买卖的便利度，讲课可以按「政策变了 → 普通人怎么办」这个思路展开。")
     else:
-        lines.append("今天没有检索到银行卡/港卡/黄金/取现相关的新政策。")
+        lines.append("今天四个官方源没有新发布的银行卡/港卡/黄金/取现政策。")
+    refs = policy.get("references") or []
+    if refs:
+        lines.append("\n常备规则入口（讲课时可以让学生自己去查）：")
+        for r in refs[:3]:
+            lines.append(f"- {_short(r.get('title'), 40)}")
     lines.append(f"\n{DISCLAIMER}")
     return "\n".join(lines)
 
@@ -634,9 +744,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="生成讲课用文案包")
     ap.add_argument("--date", default=datetime.now().strftime("%Y-%m-%d"))
     ap.add_argument("--out", default="")
+    ap.add_argument("--mode", default="all",
+                    choices=["all", "auction", "midday", "evening", "premarket", "topics"],
+                    help="只生成某一份（定时任务用）：auction=9:25 竞价，midday=11:35/14:00 午评，evening=18:00 复盘")
+    ap.add_argument("--no-live", action="store_true", help="不现取行情，只用本地快照（离线演练用）")
     args = ap.parse_args(argv)
-    out = build(args.date, Path(args.out) if args.out else None)
-    files = sorted(p.name for p in out.glob("*.md"))
+    live = not args.no_live
+
+    d = load_dashboard(args.date)
+    out = Path(args.out) if args.out else (ROOT / "output" / args.date / "teach")
+    out.mkdir(parents=True, exist_ok=True)
+    mapping = {
+        "premarket": ("1-盘前策略.txt", lambda: build_premarket(d, args.date)),
+        "auction": ("2-竞价选股.txt", lambda: build_auction(d, args.date, live=live)),
+        "midday": ("3-午评.txt", lambda: build_midday(d, args.date, live=live)),
+        "evening": ("4-晚间复盘.txt", lambda: build_evening(d, args.date, live=live)),
+        "topics": ("5-主题简报.txt", lambda: build_topics(d, args.date, live=live)),
+    }
+    if args.mode == "all":
+        build(args.date, out, live=live)
+        files = sorted(p.name for p in out.glob("*.txt"))
+    else:
+        name, fn = mapping[args.mode]
+        (out / name).write_text(_plain(fn()), encoding="utf-8")
+        files = [name]
     print(f"文案包已生成：{out}")
     for f in files:
         print("  -", f)
