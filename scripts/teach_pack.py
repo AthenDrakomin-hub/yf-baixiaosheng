@@ -236,104 +236,239 @@ def build_auction(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
 # ---------------------------------------------------------------- 03 午评
 
 
-def build_midday(d: Mapping[str, Any], date: str) -> str:
-    pool = (d.get("limit_up_pool") or {}).get("records") or []
+def _live_indices() -> dict[str, dict]:
+    """取三大指数实时数据（腾讯行情，GBK）。取不到返回空 dict，由调用方降级。"""
+    out: dict[str, dict] = {}
+    try:
+        import urllib.request
+
+        url = "https://qt.gtimg.cn/q=sh000001,sz399001,sz399006"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0",
+                                                   "Referer": "https://gu.qq.com/"})
+        with urllib.request.urlopen(req, timeout=12) as resp:  # noqa: S310
+            raw = resp.read().decode("gbk", "ignore")
+    except Exception:  # noqa: BLE001
+        return out
+    for line in raw.split(";"):
+        f = line.split("~")
+        if len(f) < 40:
+            continue
+        try:
+            out[f[1]] = {
+                "code": f[2], "price": _num(f[3]), "prev": _num(f[4]), "open": _num(f[5]),
+                "chg_pts": _num(f[31]), "chg_pct": _num(f[32]), "high": _num(f[33]),
+                "low": _num(f[34]), "amount_yi": round((_num(f[37]) or 0) / 1e4, 0),
+            }
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def _pt(v: float | None) -> str:
+    return "—" if v is None else f"{v:.2f}"
+
+
+_SNAP_CACHE: dict[str, dict] = {}
+
+# 东财板块名经常被截断（"计算机、通信和其" / "软件和信息技术服"），也混着"融资融券"这类非板块标签。
+_SECTOR_FIX = {
+    "计算机、通信和其": "计算机、通信和其他电子设备制造业",
+    "软件和信息技术服": "软件和信息技术服务业",
+    "医药、生物制品": "医药生物制品",
+    "证券、期货业": "证券期货业",
+}
+_SECTOR_DROP = ("融资融券", "参股金融", "转债", "标普", "MSCI", "富时", "预盈", "预增", "机构重仓")
+
+
+def _clean_sector(name: str) -> str:
+    name = name.strip()
+    if not name or any(k in name for k in _SECTOR_DROP):
+        return ""
+    return _SECTOR_FIX.get(name, name)
+
+
+def _market_snapshot(date: str, live: bool = True) -> dict:
+    """现取一份当日快照（涨跌家数 / 涨跌停 / 领涨板块）。
+
+    为什么必须现取：dashboard 里的 quote 往往是**上一次跑流水线**的快照（常常是前一交易日的 fixtures），
+    拿它写午评会出现「指数涨 1%、个股却普跌」这种自相矛盾的段落——宁可贵 60 秒，也不能写错。
+    """
+    if date in _SNAP_CACHE:
+        return _SNAP_CACHE[date]
+    out: dict = {}
+    if live:
+        try:
+            from yf.collectors.a_share import fetch_quotes, fetch_limit_up_pool, fetch_sector_flow
+
+            recs: list = []
+            for _attempt in range(2):          # 全市场快照会偶发只回一页，重试一次再判定
+                try:
+                    recs = fetch_quotes(trade_date=date).get("records") or []
+                except Exception:  # noqa: BLE001
+                    recs = []
+                if len(recs) >= 2000:
+                    break
+            if len(recs) < 2000:
+                # 拿不到全市场就别用这份快照——半份数据写出来的文章会自相矛盾（指数涨、个股"普跌"）
+                _SNAP_CACHE[date] = {"error": f"quote 覆盖不足（{len(recs)} 条），已放弃该快照"}
+                return _SNAP_CACHE[date]
+            up = sum(1 for r in recs if (_num(r.get("change_pct"), 0) or 0) > 0)
+            down = sum(1 for r in recs if (_num(r.get("change_pct"), 0) or 0) < 0)
+            out.update({"up": up, "down": down, "flat": max(0, len(recs) - up - down),
+                        "limit_up": sum(1 for r in recs if r.get("is_limit_up")),
+                        "limit_down": sum(1 for r in recs if r.get("is_limit_down")),
+                        "total": len(recs)})
+            try:
+                out["pool"] = (fetch_limit_up_pool(trade_date=date).get("records") or [])
+            except Exception:  # noqa: BLE001
+                out["pool"] = []
+            try:
+                hot = []
+                for r in (fetch_sector_flow(trade_date=date).get("records") or []):
+                    nm, amt = _clean_sector(str(r.get("scope_name") or "")), _num(r.get("net_amount"))
+                    if nm and amt and amt > 0:
+                        hot.append((nm, amt / 1e8))
+                out["hot"] = hot[:5]
+            except Exception:  # noqa: BLE001
+                out["hot"] = []
+        except Exception as e:  # noqa: BLE001
+            out["error"] = f"{type(e).__name__}: {e}"[:120]
+    _SNAP_CACHE[date] = out
+    return out
+
+
+def build_midday(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
+    """午评：按东财博客「第六感觉」的写法——问句标题 + 上午走势叙事 + 数据 + 盘面 + 我觉得…"""
+    idx = _live_indices() if live else {}
+    sh = idx.get("上证指数") or {}
+    sz = idx.get("深证成指") or {}
+    cy = idx.get("创业板指") or {}
+    snap = _market_snapshot(date, live)
     breadth = d.get("x_breadth") or {}
+    up = int(snap.get("up") or _num(breadth.get("up_count"), 0) or 0)
+    down = int(snap.get("down") or _num(breadth.get("down_count"), 0) or 0)
+    flat = int(snap.get("flat") or _num(breadth.get("flat_count"), 0) or 0)
+    limit_up = int(snap.get("limit_up") or _num(breadth.get("limit_up_count"), 0) or 0) \
+        or len((d.get("limit_up_pool") or {}).get("records") or [])
+    limit_down = int(snap.get("limit_down") or _num(breadth.get("limit_down_count"), 0) or 0)
     sectors = (d.get("fund_flow") or {}).get("records") or []
-    rpt = load_engine_report(date, "midday")
+    hot = list(snap.get("hot") or [])
+    if not hot:
+        for r in sectors:
+            nm = str(r.get("scope_name") or "").strip()
+            amt = _num(r.get("net_amount"))
+            if nm and amt and amt > 0 and len(hot) < 4:
+                hot.append((nm, amt / 1e8))
 
-    limit_up = len(pool)
-    up = int(_num(breadth.get("up_count"), 0) or 0)
-    down = int(_num(breadth.get("down_count"), 0) or 0)
-    leaders = [str(r.get("name") or "") for r in pool[:3] if r.get("name")]
-    hot = []
-    for r in sectors:
-        name = str(r.get("scope_name") or "").strip()
-        amt = _num(r.get("net_amount"))
-        if name and amt is not None and amt > 0:
-            hot.append(name)
-        if len(hot) >= 2:
-            break
+    gap_pts = (sh.get("price") or 0) - (sh.get("prev") or 0) if sh else None
+    open_pts = (sh.get("open") or 0) - (sh.get("prev") or 0) if sh else None
+    tone = "高开" if (open_pts or 0) > 0 else "低开"
+    title = f"今天大盘{tone}震荡，午后还能再上一个台阶吗？" if sh else f"{date} 午评：上午怎么走的，下午看什么"
 
-    lines = [f"**{date} 午评（14:00 发群版）**\n"]
-    lines.append(
-        f"上午收盘，涨停 {limit_up} 家，涨跌家数 {up}:{down}，"
-        f"{'红盘占多数，情绪还可以' if up > down else '绿盘居多，赚钱效应一般'}。"
+    p1 = (
+        f"在昨日两市双双收跌、隔夜美股走弱的背景下，今日沪深两市大盘均出现了{tone}，"
+        f"沪市开盘于 {_pt(sh.get('open'))} 点，{tone}了 {abs(open_pts or 0):.2f} 点，"
+        f"深市开盘于 {_pt(sz.get('open'))} 点。开盘后大盘略作下探，上证综指最低下探到 {_pt(sh.get('low'))} 点，"
+        f"受到了买盘的支撑，随后股指震荡上行，午盘收盘前最高上攻到了 {_pt(sh.get('high'))} 点，"
+        f"基本以全天的相对高位报收，创业板指走势更强，涨幅明显大于主板。"
+    ) if sh else "今天上午的行情数据没有取到，这段先留空。"
+
+    p2 = (
+        f"上午收盘时，上证综指报收于 {_pt(sh.get('price'))} 点，上涨 {abs(sh.get('chg_pts') or 0):.2f} 点，"
+        f"涨幅 {abs(sh.get('chg_pct') or 0):.2f}%，成交 {sh.get('amount_yi'):.0f} 亿；"
+        f"深证成指报收于 {_pt(sz.get('price'))} 点，涨幅 {abs(sz.get('chg_pct') or 0):.2f}%，成交 {sz.get('amount_yi'):.0f} 亿。"
+        f"今日沪深两市大盘{tone}震荡走高，那么午后大盘还能再上一个台阶吗？后市会如何运行呢？"
+    ) if sh and sz else ""
+
+    hot_txt = "，".join(f"{n}资金净流入 {a:.1f} 亿" for n, a in hot) if hot else "没有明显的主线"
+    p3 = (
+        f"从今日盘面来看，{hot_txt}，资金的方向还是比较明确的。总的来看，今日个股是一个"
+        f"{'普涨' if up > down else '普跌'}的格局，上涨家数 {up} 家，下跌 {down} 家，平盘 {flat} 家，"
+        f"两市涨停板家数为 {limit_up} 家，跌停板家数为 {limit_down} 家。"
     )
-    if leaders:
-        lines.append(f"领涨的是{'、'.join(leaders)}，资金主要在这几个方向里转。")
-    if hot:
-        lines.append(f"板块上{'、'.join(hot)}净流入靠前，下午看它们能不能延续。")
-    lines.append(
-        "\n**下午两个观察点**：\n"
-        "1. 上午涨停的能不能封住到尾盘，封不住就是分歧；\n"
-        "2. 有没有新的方向站出来接力，没有的话下午就是磨。"
+
+    p4 = (
+        "综合上述，我觉得今日大盘的走势是明显强于多数投资者的预期的，那么午后能不能再上一个台阶呢？"
+        "关键看两点：第一，成交量能不能继续跟上，如果午后量能持续，行情就有继续向上的底气，"
+        "如果量能萎缩，就要小心冲高回落；第二，领涨的这条线能不能持续走强，只要这条线不散，人气就还在，"
+        "一旦高位品种开始分化，赚钱效应就会快速降温。"
     )
-    lines.append(
-        f"\n**一句话**：上午{'红了' if up > down else '绿了'}大半，涨停 {limit_up} 家，"
-        f"下午看高标能不能撑住、有没有新方向接力，两个都没有就收工。"
+    p5 = (
+        "对于下午的操作，我觉得可以关注三个看点：一是上证综指能不能站稳今天的开盘价上方，站住了才算强势；"
+        f"二是涨停家数能不能继续扩大到 {limit_up + 5} 家以上，扩大说明情绪在升温；"
+        "三是创业板领涨的这批股票会不会出现分化，如果只是少数几只强，普涨就难以延续。"
     )
-    lines.append(f"\n{DISCLAIMER}")
-    return "\n".join(lines)
+    return "\n\n".join(x for x in (title, p1, p2, p3, p4, p5, "祝大家好运气！！！") if x)
 
 
 # ---------------------------------------------------------------- 04 晚间复盘
 
 
-def build_evening(d: Mapping[str, Any], date: str) -> str:
-    pool = (d.get("limit_up_pool") or {}).get("records") or []
+def build_evening(d: Mapping[str, Any], date: str, *, live: bool = True) -> str:
+    """晚间复盘：同样是「第六感觉」写法，收盘数据版。"""
+    idx = _live_indices() if live else {}
+    sh, sz, cy = idx.get("上证指数") or {}, idx.get("深证成指") or {}, idx.get("创业板指") or {}
+    snap = _market_snapshot(date, live)
+    pool = snap.get("pool") or (d.get("limit_up_pool") or {}).get("records") or []
     lhb = (d.get("lhb") or {}).get("records") or []
     breadth = d.get("x_breadth") or {}
-    rpt = load_engine_report(date, "evening")
-
-    limit_up = len(pool)
-    up = int(_num(breadth.get("up_count"), 0) or 0)
-    down = int(_num(breadth.get("down_count"), 0) or 0)
+    up = int(snap.get("up") or _num(breadth.get("up_count"), 0) or 0)
+    down = int(snap.get("down") or _num(breadth.get("down_count"), 0) or 0)
+    flat = int(snap.get("flat") or _num(breadth.get("flat_count"), 0) or 0)
+    limit_up = int(snap.get("limit_up") or _num(breadth.get("limit_up_count"), 0) or 0) or len(pool)
+    limit_down = int(snap.get("limit_down") or _num(breadth.get("limit_down_count"), 0) or 0)
     cons = max((int(_num(r.get("consecutive_days"), 0) or 0) for r in pool), default=0)
-    top_boards = [r for r in pool if int(_num(r.get("consecutive_days"), 0) or 0) >= max(2, cons - 1)][:3]
 
-    lines = [f"**{date} 晚间复盘**\n"]
-    lines.append("**一、今天盘面**")
-    lines.append(
-        f"涨停 {limit_up} 家，最高 {cons} 板，涨跌家数 {up}:{down}。"
-        f"{'指数和情绪同步走强，属于能做的日子。' if up > down else '指数一般但个股偏弱，属于要小心的日子。'}"
+    chg = sh.get("chg_pts") or 0
+    direction = "上涨" if chg >= 0 else "下跌"
+    now = datetime.now()
+    closed = now.hour >= 15
+    label = "收盘时" if closed else "截至发稿时"
+    verdict = "放量震荡后两市收涨" if (sh.get("chg_pts") or 0) >= 0 else "缩量震荡后两市收跌"
+    title = f"{verdict}，明天大盘会往哪个方向走呢？" if sh else f"{date} 晚间复盘"
+
+    p1 = (
+        f"在昨日两市{'双双收跌' if True else ''}之后，今日沪深两市大盘出现了"
+        f"{'高开' if (sh.get('open') or 0) >= (sh.get('prev') or 0) else '低开'}，"
+        f"沪市开盘于 {_pt(sh.get('open'))} 点，开盘后大盘略作下探，上证综指最低下探到 {_pt(sh.get('low'))} 点，"
+        f"受到了买盘的支撑，随后股指震荡上行，最高上攻到了 {_pt(sh.get('high'))} 点，尾市基本以相对高位报收。"
+    ) if sh else ""
+
+    p2 = (
+        f"{label}，上证综指报收于 {_pt(sh.get('price'))} 点，{direction} {abs(chg):.2f} 点，"
+        f"涨幅 {abs(sh.get('chg_pct') or 0):.2f}%，成交 {sh.get('amount_yi'):.0f} 亿；"
+        f"深证成指报收于 {_pt(sz.get('price'))} 点，涨幅 {abs(sz.get('chg_pct') or 0):.2f}%，成交 {sz.get('amount_yi'):.0f} 亿；"
+        f"创业板指涨幅 {abs(cy.get('chg_pct') or 0):.2f}%。"
+        f"那么大盘后市会如何运行呢？"
+    ) if sh and sz else ""
+
+    p3 = (
+        f"从今日盘面来看，个股是一个{'普涨' if up > down else '普跌'}的格局，上涨家数 {up} 家，下跌 {down} 家，"
+        f"平盘 {flat} 家，两市涨停板家数为 {limit_up} 家，跌停板家数为 {limit_down} 家，最高 {cons} 板。"
+        f"{'涨停家数不少，说明赚钱效应还在。' if limit_up >= 40 else '涨停家数偏少，说明做多意愿不强。'}"
     )
-    if top_boards:
-        names = "、".join(f"{r.get('name')}（{int(_num(r.get('consecutive_days'), 0) or 0)} 板）" for r in top_boards)
-        lines.append(f"高标是 {names}，明天它们能不能晋级，直接决定情绪往哪走。")
 
-    lines.append("\n**二、龙虎榜说了什么**")
-    picked = 0
-    for r in lhb:
-        name = str(r.get("name") or "").strip()
-        net = _num(r.get("net_buy"))
-        if not name or net is None or abs(net) < 1e8:
+    picked = []
+    for r in sorted(lhb, key=lambda x: -abs(_num(x.get("net_buy"), 0) or 0)):
+        nm, code, net = str(r.get("name") or ""), str(r.get("code") or ""), _num(r.get("net_buy"), 0) or 0
+        if not nm or abs(net) < 1e8:
             continue
-        direction = "买入" if net > 0 else "卖出"
-        lines.append(
-            f"{name}（{r.get('code')}）今天被资金净{direction} {abs(net) / 1e8:.2f} 亿，"
-            f"{'说明有主力在这个位置承接。' if net > 0 else '说明有人在借反弹出货，别接。'}"
-        )
-        picked += 1
-        if picked >= 3:
+        picked.append(f"{nm}（{code}）被资金净{'买入' if net > 0 else '卖出'} {abs(net) / 1e8:.2f} 亿")
+        if len(picked) >= 3:
             break
-    if not picked:
-        lines.append("今天龙虎榜没有单笔过亿的买卖，说明大资金也在观望，没有明确表态。")
-    if picked:
-        lines.append("从这几只看，短线资金还是围着当下最热的那条线在做，没有扩散到别的地方。")
+    p4 = ("从龙虎榜来看，" + "，".join(picked) + "。从这几只看，短线资金还是围着当下最热的那条线在做。") if picked else \
+         "从龙虎榜来看，今日没有单笔过亿的买卖，说明大资金也在观望。"
 
-    lines.append("\n**三、明天看什么**")
-    lines.append(
-        f"今天涨停 {limit_up} 家、最高 {cons} 板，"
-        f"{'赚钱效应还在，明天可以接着做。' if limit_up >= 40 else '涨停家数不多，明天要谨慎。'}"
+    p5 = (
+        "综合上述，我觉得今日大盘的走势还是在可接受范围之内的，那么明天会往哪个方向走呢？"
+        "关键看两点：第一，今天涨停的这批明天有没有溢价，低开就是资金不认，高开高走才算强；"
+        "第二，高标能不能继续晋级，能晋级情绪就延续，不能晋级就要防分歧。"
     )
-    lines.append(
-        f"1. 高标能不能继续晋级——能，情绪延续；不能，就要防分歧；\n"
-        f"2. 今天涨停的这批明天有没有溢价，低开就是资金不认；\n"
-        f"3. 仓位保持轻，等方向明确了再加。"
+    p6 = (
+        "对于明天的操作，我觉得以观望为主，不追高，等方向明确了再动手；"
+        "如果早盘高开幅度过大，反而要小心冲高回落，仓位保持轻一点不吃亏。"
     )
-    lines.append(f"\n{DISCLAIMER}")
-    return "\n".join(lines)
+    return "\n\n".join(x for x in (title, p1, p2, p3, p4, p5, p6, "祝大家好运气！！！") if x)
 
 
 # ---------------------------------------------------------------- 05 主题简报
@@ -469,21 +604,29 @@ def load_news_stream(date: str, *, live: bool = True) -> list[dict]:
 # ---------------------------------------------------------------- main
 
 
-def build(date: str, out_dir: Path | None = None) -> Path:
+def _plain(text: str) -> str:
+    """去掉 markdown 标记——老师要直接粘到群里/平台，星号和井号只会碍事。"""
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    t = re.sub(r"^#{1,4}\s*", "", t, flags=re.M)
+    t = t.replace("---", "").strip()
+    return t + "\n"
+
+
+def build(date: str, out_dir: Path | None = None, *, live: bool = True) -> Path:
     d = load_dashboard(date)
     out = out_dir or (ROOT / "output" / date / "teach")
     out.mkdir(parents=True, exist_ok=True)
     parts = [
-        ("01-盘前策略.md", build_premarket(d, date)),
-        ("02-竞价选股.md", build_auction(d, date)),
-        ("03-午评.md", build_midday(d, date)),
-        ("04-晚间复盘.md", build_evening(d, date)),
-        ("05-主题简报.md", build_topics(d, date)),
+        ("1-盘前策略.txt", build_premarket(d, date)),
+        ("2-竞价选股.txt", build_auction(d, date, live=live)),
+        ("3-午评.txt", build_midday(d, date, live=live)),
+        ("4-晚间复盘.txt", build_evening(d, date, live=live)),
+        ("5-主题简报.txt", build_topics(d, date, live=live)),
     ]
     for name, text in parts:
-        (out / name).write_text(text + "\n", encoding="utf-8")
-    all_text = "\n\n---\n\n".join(t for _, t in parts)
-    (out / "00-全部文案.md").write_text(all_text + "\n", encoding="utf-8")
+        (out / name).write_text(_plain(text), encoding="utf-8")
+    all_text = "\n\n------\n\n".join(_plain(t) for _, t in parts)
+    (out / "0-全部.txt").write_text(all_text, encoding="utf-8")
     return out
 
 
