@@ -246,10 +246,70 @@ def _fetch_sina(cfg: Config, client: HttpClient) -> SourceRun:
                         latency_ms=res.latency_ms, notes=[f"items={len(recs)}"])
 
 
+def _norm_from_wscn(item: Mapping[str, Any], fmap: Mapping[str, Any], source_label: str, vocab) -> dict | None:
+    """华尔街见闻 7×24（captain 2026-12-10 增加，作为财联社抓取侧不可用时的快讯备源）。
+
+    源端给 `content(html)` 与 `content_text(纯文本)`、`display_time(epoch 秒)`、`uri`、`id`；
+    标题常为空，用正文前 60 字兜底，和 _norm_from_sina 的处理保持一致。
+    """
+    content = strip_html(str(item.get("content_text") or item.get("content") or ""))
+    if not content:
+        return None
+    title = str(item.get("title") or item.get("highlight_title") or "").strip()
+    if not title:
+        title = content[:60] + ("…" if len(content) > 60 else "")
+    ts = item.get("display_time")
+    pt = epoch_to_iso(ts) or iso_now()
+    sectors, codes = _extract_entities(content, vocab)
+    for c in (item.get("fund_codes") or []):
+        c = str(c)
+        if c not in codes:
+            codes.append(c)
+    rec = {
+        "news_id": f"wscn-{item.get('id') or short_hash(content)}",
+        "source": "wscn_lives",
+        "source_type": "media",
+        "title": title,
+        "summary": content[:300],
+        "content": content,
+        "url": item.get("uri"),
+        "publish_time": pt,
+        "publish_epoch": int(ts) if isinstance(ts, (int, float)) or str(ts).isdigit() else None,
+        "ingest_time": iso_now(),
+        "language": "zh",
+        "tags": [source_label],
+        "sectors": sectors,
+        "stocks": codes,
+        "importance": item.get("score"),
+    }
+    return fill_missing_keys(rec, NEWS_FIELDS)
+
+
+def _fetch_wscn(cfg: Config, client: HttpClient) -> SourceRun:
+    sid = "wscn_lives"
+    s = src_cfg(cfg, sid)
+    fmap = s.get("field_map") or {}
+    res = fetch_json_source(cfg, client, sid)
+    if not res.ok:
+        raise CollectorError(f"{sid}: {res.error} (http={res.http_status})")
+    code = dg(res.json, "code")
+    if code not in (None, 0, "0", 20000, "20000"):
+        raise CollectorError(f"{sid}: code={code} msg={dg(res.json, 'message')}")
+    items = list_of(res.json, s.get("list_path") or ("data", "items"))
+    vocab = get_sectors(cfg)
+    recs = [r for r in (_norm_from_wscn(it, fmap, "华尔街见闻", vocab) for it in items if isinstance(it, Mapping)) if r]
+    if not recs:
+        raise CollectorError(f"{sid}: 解析 0 条")
+    return SourceRun.of(recs, {"name": sid, "endpoint": s.get("base")}, data_as_of=recs[0]["publish_time"],
+                        endpoint=str(s.get("base")), http_status=res.http_status,
+                        latency_ms=res.latency_ms, notes=[f"items={len(recs)}"])
+
+
 _FETCHERS = {
     "cls_roll": _fetch_cls,
     "eastmoney_news": _fetch_em_news,
     "sina_zhibo724": _fetch_sina,
+    "wscn_lives": _fetch_wscn,
 }
 
 

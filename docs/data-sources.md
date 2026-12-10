@@ -694,3 +694,19 @@ output/{trade_date}/                              渲染产物
 
 t3 交付时是 **29 个物理源 / 12 个 fixture**；现在是 **35 个 HTTP 源 + 14 个爬虫源 + 5 个事件源 = 54 条**、13 个 fixture。差额来自：t3 之后补的备源（新浪行情中心 / 板块 / 个股资金流 / 腾讯 A 股）、`series` 类、以及 t28—t30 的爬虫源。**以本表为准。**
 
+## 12.1 快讯备源：华尔街见闻 7×24（captain 2026-12-10 追加）
+
+| 项 | 值 |
+|---|---|
+| source id | wscn_lives |
+| 接口 | https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&client=pc&limit=30 |
+| 取数方式 | HTTP + JSON（无需渲染、无需签名） |
+| 实测 | 200，29 条/次，display_time 为 epoch 秒，content_text 已去标签 |
+| 在链路中的位置 | yf/collectors/news.py::_fetch_wscn，与 cls_roll / eastmoney_news / sina_zhibo724 同层，产出 
+ews_stream |
+| 加入原因 | 财联社**抓取侧**（cls.cn/telegraph 页面、
+odeapi/telegraphList）已 404 / 需签名，但**新闻侧 cls_roll（/v1/roll/get_roll_list + sign）仍可用**；本轮仍补一个独立备源，避免单点 |
+
+同时确认两条事实，避免后续误判：
+1. cls_telegraph 并未消失 —— 2026-12-10 采集实测 30 条，走的是新闻侧带签名的 cls_roll；
+2. events_sources.yaml 里被 enabled: false 的是**爬虫副本**（页面渲染路径），不是新闻源本身。

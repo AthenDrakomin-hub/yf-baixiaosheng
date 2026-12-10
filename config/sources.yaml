@@ -837,6 +837,17 @@ sources:
       column: {to: column, type: str}
     notes: "返回体是 `var ajaxResult={...}`，必须先剥外壳再 json.loads；getlist_102/103/104 均可用"
 
+  wscn_lives:
+    label: 华尔街见闻 7×24 快讯（apiv1/content/lives）
+    enabled: true
+    kind: news
+    base: https://api-one-wscn.awtmt.com/apiv1/content/lives
+    referer: https://wallstreetcn.com/live/global
+    encoding: utf-8
+    params: {channel: global-channel, client: pc, limit: 30}
+    list_path: [data, items]
+    field_map: {news_id: id, content: content_text, publish_time_raw: display_time, url: uri}
+    rate_sec: 1
   sina_zhibo724:
     label: 新浪财经 7×24 快讯
     enabled: true
@@ -1047,7 +1058,7 @@ collectors:
   news:
     news:
       enabled: true
-      sources: [cls_roll, eastmoney_news, sina_zhibo724]
+      sources: [cls_roll, eastmoney_news, sina_zhibo724, wscn_lives]
       per_source_limit: 30
       dedupe: true
       sectors_rule: sectors

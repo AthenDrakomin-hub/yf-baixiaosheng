@@ -1,15 +1,15 @@
 {
   "trade_date": "2026-12-10",
-  "offline": false,
-  "generated_at": "2026-12-10T10:32:03+08:00",
+  "offline": true,
+  "generated_at": "2026-12-10T10:56:43+08:00",
   "stages": {
     "premarket": {
       "status": "degraded",
-      "ms": 255,
+      "ms": 269,
       "error": null,
-      "render_ms": 662,
-      "md_bytes": 40998,
-      "md_chars": 21236,
+      "render_ms": 499,
+      "md_bytes": 41793,
+      "md_chars": 21578,
       "slots_total": 5,
       "rendered_slots": 5,
       "folded_slots": 0,
@@ -26,146 +26,27 @@
           "连板高度",
           "赚钱效应",
           "情绪温度",
-          "量比",
           "主力净额",
           "置信度",
           "封板率"
         ],
-        "metrics_defined": 8,
+        "metrics_defined": 7,
         "x_undefined_metrics": [],
         "dropped_by_env": [],
-        "block_lines": 20
+        "block_lines": 19
       },
       "paths": {
         "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.md",
         "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.json",
         "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\premarket.html"
       }
-    },
-    "scan": {
-      "status": "ok",
-      "ms": 193,
-      "error": null,
-      "render_ms": 351,
-      "md_bytes": 38477,
-      "md_chars": 19573,
-      "slots_total": 5,
-      "rendered_slots": 5,
-      "folded_slots": 0,
-      "degraded_slots": 0,
-      "failed_slots": 0,
-      "skipped_slots": 0,
-      "slots_in_md": 5,
-      "stale": false,
-      "low_confidence": false,
-      "metrics": {
-        "metrics_version": "1.0.0",
-        "metrics_used": [
-          "炸板率",
-          "连板高度",
-          "赚钱效应",
-          "量比",
-          "主力净额",
-          "封板率"
-        ],
-        "metrics_defined": 6,
-        "x_undefined_metrics": [],
-        "dropped_by_env": [],
-        "block_lines": 13
-      },
-      "paths": {
-        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.md",
-        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.json",
-        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\scan.html"
-      }
-    },
-    "midday": {
-      "status": "degraded",
-      "ms": 118,
-      "error": null,
-      "render_ms": 331,
-      "md_bytes": 22178,
-      "md_chars": 11176,
-      "slots_total": 5,
-      "rendered_slots": 3,
-      "folded_slots": 2,
-      "degraded_slots": 0,
-      "failed_slots": 0,
-      "skipped_slots": 0,
-      "slots_in_md": 5,
-      "stale": true,
-      "low_confidence": true,
-      "metrics": {
-        "metrics_version": "1.0.0",
-        "metrics_used": [
-          "炸板率",
-          "连板高度",
-          "赚钱效应",
-          "量比",
-          "主力净额",
-          "封板率"
-        ],
-        "metrics_defined": 6,
-        "x_undefined_metrics": [],
-        "dropped_by_env": [],
-        "block_lines": 13
-      },
-      "paths": {
-        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.md",
-        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.json",
-        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\midday.html"
-      }
-    },
-    "evening": {
-      "status": "degraded",
-      "ms": 143,
-      "error": null,
-      "render_ms": 475,
-      "md_bytes": 51069,
-      "md_chars": 26285,
-      "slots_total": 5,
-      "rendered_slots": 5,
-      "folded_slots": 0,
-      "degraded_slots": 0,
-      "failed_slots": 0,
-      "skipped_slots": 0,
-      "slots_in_md": 5,
-      "stale": true,
-      "low_confidence": true,
-      "metrics": {
-        "metrics_version": "1.0.0",
-        "metrics_used": [
-          "炸板率",
-          "连板高度",
-          "赚钱效应",
-          "量比",
-          "主力净额",
-          "置信度",
-          "情绪温度",
-          "封板率"
-        ],
-        "metrics_defined": 8,
-        "x_undefined_metrics": [],
-        "dropped_by_env": [],
-        "block_lines": 20
-      },
-      "paths": {
-        "md": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.md",
-        "json": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.json",
-        "html": "D:\\自动化任务\\yf-finance-hub\\output\\2026-12-10\\evening.html"
-      }
-    },
-    "linkage": {
-      "status": "ok",
-      "ms": 3,
-      "error": null
     }
   },
   "gates": {
     "json_contract_check": {
       "cmd": "python scripts/json_contract_check.py",
       "exit_code": 0,
-      "ms": 2642,
+      "ms": 1754,
       "tail": [
         "PASS  template_check: 首字节=0x7b, json.loads ok, tool=template_check, version=1.0.0",
         "PASS  compliance_lint: 首字节=0x7b, json.loads ok, tool=compliance_lint, version=1.0.0",
@@ -179,7 +60,7 @@
     "template_check": {
       "cmd": "python scripts/template_check.py --strict",
       "exit_code": 0,
-      "ms": 871,
+      "ms": 632,
       "tail": [
         "位12  ZH-MD  hk_brief.md         midday         是( 10)    926  ok   零→rendered",
         "位13  ZT-MD  midday.md           midday         是( 50)   1175  ok   零→rendered",
@@ -198,7 +79,26 @@
     "compliance_lint": {
       "cmd": "python scripts/compliance_lint.py --path output\\2026-12-10",
       "exit_code": 0,
-      "ms": 462,
+      "ms": 351,
+      "tail": [
+        "evening.md:321: [info] N02 百分比断言（引用豁免）：「涨幅达到15%」 ← - **伟创电气（688698）**｜收 43.92 元（20.0%）｜上榜原因：有价格涨跌幅限制的日收盘价格涨幅达到15%的前五只证券",
+        "evening.md:491: [info] N02 百分比断言（引用豁免）：「涨跌幅限制的日换手率达到20%」 ← - **福建水泥（600802）**｜收 5.18 元（6.58%）｜上榜原因：有价格涨跌幅限制的日换手率达到20%的前五只证券",
+        "midday.html:22: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← <p style=\"font-size:15px;color:#333;line-height:1.8;margin:4px 0 4px 16px;\">· 涨停 43 家｜炸板 14 家｜炸板率 24.6%｜连板高度 4 板</p>",
+        "midday.md:35: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← - 涨停 43 家｜炸板 14 家｜炸板率 24.6%｜连板高度 4 板",
+        "premarket.html: ok",
+        "premarket.md: ok",
+        "scan.html:22: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← <p style=\"font-size:15px;color:#333;line-height:1.8;margin:4px 0 4px 16px;\">· 涨停 43 家｜炸板 14 家｜炸板率 24.6%</p>",
+        "scan.md:35: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← - 涨停 43 家｜炸板 14 家｜炸板率 24.6%",
+        "",
+        "扫描 9 个文件（output\\2026-12-10）：error 0，warn 0，耗时 0.17s",
+        "按规则：N02×16",
+        "结论：PASS"
+      ]
+    },
+    "compliance_lint_strict_advisory": {
+      "cmd": "python scripts/compliance_lint.py --path output\\2026-12-10 --strict",
+      "exit_code": 0,
+      "ms": 416,
       "tail": [
         "evening.md:321: [info] N02 百分比断言（引用豁免）：「涨幅达到15%」 ← - **伟创电气（688698）**｜收 43.92 元（20.0%）｜上榜原因：有价格涨跌幅限制的日收盘价格涨幅达到15%的前五只证券",
         "evening.md:491: [info] N02 百分比断言（引用豁免）：「涨跌幅限制的日换手率达到20%」 ← - **福建水泥（600802）**｜收 5.18 元（6.58%）｜上榜原因：有价格涨跌幅限制的日换手率达到20%的前五只证券",
@@ -210,25 +110,6 @@
         "scan.md:35: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← - 涨停 43 家｜炸板 14 家｜炸板率 24.6%",
         "",
         "扫描 9 个文件（output\\2026-12-10）：error 0，warn 0，耗时 0.24s",
-        "按规则：N02×16",
-        "结论：PASS"
-      ]
-    },
-    "compliance_lint_strict_advisory": {
-      "cmd": "python scripts/compliance_lint.py --path output\\2026-12-10 --strict",
-      "exit_code": 0,
-      "ms": 442,
-      "tail": [
-        "evening.md:321: [info] N02 百分比断言（引用豁免）：「涨幅达到15%」 ← - **伟创电气（688698）**｜收 43.92 元（20.0%）｜上榜原因：有价格涨跌幅限制的日收盘价格涨幅达到15%的前五只证券",
-        "evening.md:491: [info] N02 百分比断言（引用豁免）：「涨跌幅限制的日换手率达到20%」 ← - **福建水泥（600802）**｜收 5.18 元（6.58%）｜上榜原因：有价格涨跌幅限制的日换手率达到20%的前五只证券",
-        "midday.html:22: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← <p style=\"font-size:15px;color:#333;line-height:1.8;margin:4px 0 4px 16px;\">· 涨停 43 家｜炸板 14 家｜炸板率 24.6%｜连板高度 4 板</p>",
-        "midday.md:35: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← - 涨停 43 家｜炸板 14 家｜炸板率 24.6%｜连板高度 4 板",
-        "premarket.html: ok",
-        "premarket.md: ok",
-        "scan.html:22: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← <p style=\"font-size:15px;color:#333;line-height:1.8;margin:4px 0 4px 16px;\">· 涨停 43 家｜炸板 14 家｜炸板率 24.6%</p>",
-        "scan.md:35: [info] N02 百分比断言（数据行豁免）：「炸板率 24.6%」 ← - 涨停 43 家｜炸板 14 家｜炸板率 24.6%",
-        "",
-        "扫描 9 个文件（output\\2026-12-10）：error 0，warn 0，耗时 0.23s",
         "按规则：N02×16",
         "结论：PASS（strict）"
       ]
@@ -244,7 +125,7 @@
   },
   "archive": {
     "status": "ok",
-    "archived_at": "2026-12-10T10:35:38+08:00",
+    "archived_at": "2026-12-10T10:56:49+08:00",
     "std": {
       "quote": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\quote.jsonl",
@@ -252,7 +133,7 @@
       },
       "limit_up_pool": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\limit_up_pool.jsonl",
-        "lines": 43
+        "lines": 53
       },
       "lhb": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\lhb.jsonl",
@@ -264,7 +145,7 @@
       },
       "stock_flow": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\stock_flow.jsonl",
-        "lines": 100
+        "lines": 89
       },
       "hk_quote": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\hk_quote.jsonl",
@@ -284,7 +165,7 @@
       },
       "news": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\news.jsonl",
-        "lines": 82
+        "lines": 89
       },
       "event_trump": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\event_trump.jsonl",
@@ -292,10 +173,10 @@
       },
       "event_ai": {
         "path": "D:\\自动化任务\\yf-finance-hub\\data\\std\\2026-12-10\\event_ai.jsonl",
-        "lines": 40
+        "lines": 29
       }
     },
-    "std_lines": 6073,
+    "std_lines": 6068,
     "bt": {
       "path": "D:\\自动化任务\\yf-finance-hub\\data\\bt\\2026-12-10.csv",
       "rows": 5582
@@ -308,21 +189,21 @@
       "note": "复权与剔除判断只在本表固化，下游不得各算一套"
     },
     "snapshot": {
-      "path": "D:\\自动化任务\\yf-finance-hub\\data\\snapshots\\2026-12-10\\1035.json",
+      "path": "D:\\自动化任务\\yf-finance-hub\\data\\snapshots\\2026-12-10\\1056.json",
       "codes": 3,
       "watch": 3,
-      "bytes": 950
+      "bytes": 946
     },
     "snapshot_codes": 3,
     "watch_codes": 3,
     "series": {
       "status": "ok",
       "path": "D:\\自动化任务\\yf-finance-hub\\data\\series\\2026-12-10",
-      "series": 34,
-      "points": 1564,
-      "origin": "primary"
+      "series": 37,
+      "points": 1814,
+      "origin": "fixture"
     },
-    "series_count": 34,
+    "series_count": 37,
     "notes": [
       "bt 表已固化「无复权快照」口径（adjust_source=none_snapshot_only）",
       "is_delisted 需上市状态表，当前 null，不用 False 冒充",
@@ -336,7 +217,7 @@
       "code": "ZA-PM",
       "state": "rendered",
       "template": "premarket.md",
-      "chars": 4617
+      "chars": 4824
     },
     {
       "stage": "premarket",
@@ -344,7 +225,7 @@
       "code": "ZH-PM",
       "state": "rendered",
       "template": "hk_brief.md",
-      "chars": 2851
+      "chars": 3121
     },
     {
       "stage": "premarket",
@@ -352,7 +233,7 @@
       "code": "ZT-PM",
       "state": "rendered",
       "template": "trumplive.md",
-      "chars": 4875
+      "chars": 4413
     },
     {
       "stage": "premarket",
@@ -360,7 +241,7 @@
       "code": "ZI-PM",
       "state": "rendered",
       "template": "ai_radar.md",
-      "chars": 3756
+      "chars": 3824
     },
     {
       "stage": "premarket",
@@ -368,127 +249,7 @@
       "code": "ZM-PM",
       "state": "rendered",
       "template": "moneyflow.md",
-      "chars": 3315
-    },
-    {
-      "stage": "scan",
-      "slot": "06",
-      "code": "ZA-OB",
-      "state": "rendered",
-      "template": "limitup_scan.md",
-      "chars": 14596
-    },
-    {
-      "stage": "scan",
-      "slot": "07",
-      "code": "ZH-OB",
-      "state": "rendered",
-      "template": "hk_brief.md",
-      "chars": 2851
-    },
-    {
-      "stage": "scan",
-      "slot": "08",
-      "code": "ZT-OB",
-      "state": "rendered",
-      "template": "trumplive.md",
-      "chars": 4875
-    },
-    {
-      "stage": "scan",
-      "slot": "09",
-      "code": "ZI-OB",
-      "state": "rendered",
-      "template": "ai_radar.md",
-      "chars": 3756
-    },
-    {
-      "stage": "scan",
-      "slot": "10",
-      "code": "ZM-OB",
-      "state": "rendered",
-      "template": "moneyflow.md",
-      "chars": 3315
-    },
-    {
-      "stage": "midday",
-      "slot": "11",
-      "code": "ZA-MD",
-      "state": "rendered",
-      "template": "midday.md",
-      "chars": 3698
-    },
-    {
-      "stage": "midday",
-      "slot": "12",
-      "code": "ZH-MD",
-      "state": "rendered",
-      "template": "hk_brief.md",
-      "chars": 2851
-    },
-    {
-      "stage": "midday",
-      "slot": "13",
-      "code": "ZT-MD",
-      "state": "folded",
-      "merge_into": "位11",
-      "reason": "静默承接位，内容并入 位11"
-    },
-    {
-      "stage": "midday",
-      "slot": "14",
-      "code": "ZI-MD",
-      "state": "folded",
-      "merge_into": "位15",
-      "reason": "静默承接位，内容并入 位15"
-    },
-    {
-      "stage": "midday",
-      "slot": "15",
-      "code": "ZM-MD",
-      "state": "rendered",
-      "template": "moneyflow.md",
-      "chars": 3315
-    },
-    {
-      "stage": "evening",
-      "slot": "16",
-      "code": "ZA-CR",
-      "state": "rendered",
-      "template": "evening_review.md",
-      "chars": 9665
-    },
-    {
-      "stage": "evening",
-      "slot": "17",
-      "code": "ZH-CR",
-      "state": "rendered",
-      "template": "hk_brief.md",
-      "chars": 2851
-    },
-    {
-      "stage": "evening",
-      "slot": "18",
-      "code": "ZT-CR",
-      "state": "rendered",
-      "template": "trumplive.md",
-      "chars": 4875
-    },
-    {
-      "stage": "evening",
-      "slot": "19",
-      "code": "ZI-CR",
-      "state": "rendered",
-      "template": "ai_radar.md",
-      "chars": 3756
-    },
-    {
-      "stage": "evening",
-      "slot": "20",
-      "code": "ZM-CR",
-      "state": "rendered",
-      "template": "moneyflow.md",
-      "chars": 3315
+      "chars": 3526
     }
   ],
   "issues": [],
@@ -500,53 +261,81 @@
     "media": 0,
     "zones": [
       "event_trump:40",
-      "event_ai:40"
+      "event_ai:29"
     ]
   },
   "context": {
-    "ms": 184051,
+    "ms": 755,
     "kinds": 12,
     "gaps": 3,
     "stale_inputs": [
+      "quote",
+      "limit_up_pool",
+      "sector_flow",
+      "stock_flow",
       "lhb",
-      "index_global"
+      "hk_quote",
+      "southbound",
+      "index_global",
+      "index_cn",
+      "news",
+      "event_trump",
+      "event_ai"
     ],
     "fixture_kinds": [
+      "quote",
+      "limit_up_pool",
+      "sector_flow",
+      "stock_flow",
       "lhb",
-      "index_global"
+      "hk_quote",
+      "southbound",
+      "index_global",
+      "index_cn",
+      "news",
+      "event_trump",
+      "event_ai"
     ]
   },
   "linkage": {
-    "signals": 6
+    "signals": 0
   },
   "web": {
     "dashboard": "D:\\自动化任务\\yf-finance-hub\\web\\data\\dashboard.json",
     "day_json": "D:\\自动化任务\\yf-finance-hub\\web\\data\\day-2026-12-10.json",
     "day_js": "D:\\自动化任务\\yf-finance-hub\\web\\data\\day-2026-12-10.js",
     "manifest": "D:\\自动化任务\\yf-finance-hub\\web\\data\\manifest.json",
-    "bytes": 2505531,
-    "x_series_points": 206
+    "bytes": 2408464,
+    "x_series_points": 216
   },
   "summary": {
     "slots_total": 20,
     "required_total": 14,
-    "valid_required": 14,
-    "rendered_slots": 18,
-    "folded_slots": 2,
+    "valid_required": 4,
+    "rendered_slots": 5,
+    "folded_slots": 0,
     "degraded_slots": 0,
     "failed_slots": 0,
     "skipped_slots": 0,
     "stages_degraded": [
-      "premarket",
-      "midday",
-      "evening"
+      "premarket"
     ],
     "stages_failed": [],
     "stale_inputs": [
+      "quote",
+      "limit_up_pool",
+      "sector_flow",
+      "stock_flow",
       "lhb",
-      "index_global"
+      "hk_quote",
+      "southbound",
+      "index_global",
+      "index_cn",
+      "news",
+      "event_trump",
+      "event_ai"
     ],
     "issues": 0
   },
-  "finished_at": "2026-12-10T10:35:42+08:00"
+  "finished_at": "2026-12-10T10:56:52+08:00"
 }
